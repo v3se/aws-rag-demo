@@ -1,13 +1,6 @@
-import { App, Stack, StackProps } from 'aws-cdk-lib';
-import { Construct } from 'constructs';
-
-export class MyStack extends Stack {
-  constructor(scope: Construct, id: string, props: StackProps = {}) {
-    super(scope, id, props);
-
-    // define resources here...
-  }
-}
+import { App, Stack, StackProps, Aspects } from 'aws-cdk-lib';
+import { NetworkStack } from './lib/network-stack';
+import { AwsSolutionsChecks } from 'cdk-nag';
 
 // for development, use account/region from cdk cli
 const devEnv = {
@@ -17,7 +10,8 @@ const devEnv = {
 
 const app = new App();
 
-new MyStack(app, 'aws-rag-demo-dev', { env: devEnv });
-// new MyStack(app, 'aws-rag-demo-prod', { env: prodEnv });
+new NetworkStack(app, 'aws-rag-demo-dev', { env: devEnv });
+
+Aspects.of(app).add(new AwsSolutionsChecks());
 
 app.synth();
