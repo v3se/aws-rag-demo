@@ -46,7 +46,6 @@ export function createPipeline(
 ): GitHubWorkflow {
   const pipeline = new GitHubWorkflow(app, 'Pipeline', {
     synth: new ShellStep('Synth', {
-      installCommands: ['npx projen install:ci'],
       commands: ['npx projen build'],
     }),
     workflowTriggers: {
