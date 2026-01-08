@@ -17,18 +17,27 @@ const cdkConfigOptions: awscdk.CdkConfigOptions = {
   },
 };
 
-awscdk.CdkFeatureFlags
-
 const project = new awscdk.AwsCdkTypeScriptApp({
   cdkVersion: '2.1.0',
   defaultReleaseBranch: 'main',
   name: 'aws-rag-demo',
   projenrcTs: true,
   ...cdkConfigOptions,
-  deps: ['cdk-nag'],           /* Runtime dependencies of this module. */
+  deps: ['cdk-nag'], /* Runtime dependencies of this module. */
+  devDeps: ['husky'], /* Build dependencies for this module. */
+  tsconfig: {
+    compilerOptions: {
+      strict: true,
+      noImplicitAny: true,
+      noUncheckedIndexedAccess: true,
+      noPropertyAccessFromIndexSignature: true,
+    },
+  },
   // description: undefined,  /* The description is just a string that helps people understand the purpose of the package. */
-  // devDeps: [],             /* Build dependencies for this module. */
   // packageName: undefined,  /* The "name" in package.json. */
 });
+
+// Setup husky automatically after install
+project.package.setScript('postinstall', 'npx husky init && echo "npm run eslint" > .husky/pre-commit');
 
 project.synth();

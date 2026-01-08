@@ -1,6 +1,6 @@
 import { App, Stack, StackProps, Aspects } from 'aws-cdk-lib';
-import { NetworkStack } from './lib/network-stack';
 import { AwsSolutionsChecks } from 'cdk-nag';
+import { NetworkStack } from './lib/network-stack';
 
 // for development, use account/region from cdk cli
 const devEnv = {
