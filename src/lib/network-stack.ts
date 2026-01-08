@@ -1,5 +1,4 @@
-import { App, Stack, StackProps } from 'aws-cdk-lib';
-import { aws_ec2 as ec2 } from 'aws-cdk-lib';
+import { App, Stack, StackProps, aws_ec2 as ec2 } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 
 export class NetworkStack extends Stack {

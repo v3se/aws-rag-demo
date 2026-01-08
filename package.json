@@ -21,7 +21,9 @@
     "test:watch": "npx projen test:watch",
     "upgrade": "npx projen upgrade",
     "watch": "npx projen watch",
-    "projen": "npx projen"
+    "projen": "npx projen",
+    "postinstall": "npx husky init && echo \"npm run eslint\" > .husky/pre-commit",
+    "prepare": "husky"
   },
   "devDependencies": {
     "@stylistic/eslint-plugin": "^2",
@@ -34,6 +36,7 @@
     "eslint": "^9",
     "eslint-import-resolver-typescript": "^4.4.4",
     "eslint-plugin-import": "^2.32.0",
+    "husky": "^9.1.7",
     "jest": "^30.2.0",
     "jest-junit": "^16",
     "projen": "^0.98.32",
