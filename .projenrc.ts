@@ -1,31 +1,37 @@
 import { awscdk, javascript } from 'projen';
 
-const cdkConfigOptions: awscdk.CdkConfigOptions = {
-  app: 'npx ts-node --prefer-ts-exts bin/aws-rag-demo.ts',
-  featureFlags: {
-    flags: {
-      '@aws-cdk/aws-ec2:restrictDefaultSecurityGroup': true,
-      '@aws-cdk/aws-lambda-nodejs:useLatestRuntimeVersion': true,
-      '@aws-cdk/cognito:logUserPoolClientSecretValues': true,
-      '@aws-cdk/core:checkSecretUsage': true,
-      '@aws-cdk/aws-iam:minimizePolicies': true,
-      '@aws‑cdk/aws‑lambda:useCdkManagedLogGroup': true,
-    },
-  },
-  context: {
-    'cli-telemetry': false,
-    'github-oidc-role-arn': 'arn:aws:iam::123456789012:role/GitHubActionsRole',
-  },
-};
-
 const project = new awscdk.AwsCdkTypeScriptApp({
-  cdkVersion: '2.1.0',
+  cdkVersion: '2.233.0',
   defaultReleaseBranch: 'main',
   name: 'aws-rag-demo',
+  entrypoint: 'src/main.ts',
   projenrcTs: true,
-  ...cdkConfigOptions,
-  deps: ['cdk-nag', 'cdk-pipelines-github'], /* Runtime dependencies of this module. */
-  devDeps: ['husky', 'projen', 'prettier'], /* Build dependencies for this module. */
+  cdkVersionPinning: true,
+  context: {
+    'cli-telemetry': false,
+    // CDK feature flags
+    '@aws-cdk/aws-ec2:restrictDefaultSecurityGroup': true,
+    '@aws-cdk/aws-lambda-nodejs:useLatestRuntimeVersion': true,
+    '@aws-cdk/cognito:logUserPoolClientSecretValues': true,
+    '@aws-cdk/core:checkSecretUsage': true,
+    '@aws-cdk/aws-iam:minimizePolicies': true,
+    '@aws‑cdk/aws‑lambda:useCdkManagedLogGroup': true,
+    // Cached AZs for local synth without AWS credentials
+    // Update these when changing regions or accounts
+    'availability-zones:account=649206900216:region=eu-north-1': [
+      'eu-north-1a',
+      'eu-north-1b',
+    ],
+  },
+  deps: [
+    'cdk-nag',
+    'cdk-pipelines-github',
+  ] /* Runtime dependencies of this module. */,
+  devDeps: [
+    'husky',
+    'projen',
+    'prettier',
+  ] /* Build dependencies for this module. */,
   prettier: true,
   prettierOptions: {
     settings: {
@@ -52,6 +58,9 @@ const project = new awscdk.AwsCdkTypeScriptApp({
 });
 
 // Setup husky automatically after install
-project.package.setScript('postinstall', 'npx husky init && echo "npm run eslint" > .husky/pre-commit');
+project.package.setScript(
+  'postinstall',
+  'npx husky init && echo "npm run eslint" > .husky/pre-commit'
+);
 
 project.synth();

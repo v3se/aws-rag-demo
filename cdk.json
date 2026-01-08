@@ -1,13 +1,17 @@
 {
-  "app": "npx ts-node --prefer-ts-exts bin/aws-rag-demo.ts",
+  "app": "npx ts-node -P tsconfig.json --prefer-ts-exts src/main.ts",
   "context": {
+    "cli-telemetry": false,
     "@aws-cdk/aws-ec2:restrictDefaultSecurityGroup": true,
     "@aws-cdk/aws-lambda-nodejs:useLatestRuntimeVersion": true,
     "@aws-cdk/cognito:logUserPoolClientSecretValues": true,
     "@aws-cdk/core:checkSecretUsage": true,
     "@aws-cdk/aws-iam:minimizePolicies": true,
     "@aws‑cdk/aws‑lambda:useCdkManagedLogGroup": true,
-    "cli-telemetry": false
+    "availability-zones:account=649206900216:region=eu-north-1": [
+      "eu-north-1a",
+      "eu-north-1b"
+    ]
   },
   "output": "cdk.out",
   "build": "npx projen bundle",

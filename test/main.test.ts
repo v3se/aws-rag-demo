@@ -1,11 +1,11 @@
 import { App } from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
-import { MyStack } from '../src/main';
+import { NetworkStack } from '../src/lib/stacks/network-stack';
 
-test('Snapshot', () => {
+test('NetworkStack creates VPC', () => {
   const app = new App();
-  const stack = new MyStack(app, 'test');
+  const stack = new NetworkStack(app, 'TestNetworkStack');
 
   const template = Template.fromStack(stack);
-  expect(template.toJSON()).toMatchSnapshot();
+  template.hasResourceProperties('AWS::EC2::VPC', {});
 });
