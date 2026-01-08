@@ -1,4 +1,4 @@
-import { awscdk } from 'projen';
+import { awscdk, javascript } from 'projen';
 
 const cdkConfigOptions: awscdk.CdkConfigOptions = {
   app: 'npx ts-node --prefer-ts-exts bin/aws-rag-demo.ts',
@@ -14,6 +14,7 @@ const cdkConfigOptions: awscdk.CdkConfigOptions = {
   },
   context: {
     'cli-telemetry': false,
+    'github-oidc-role-arn': 'arn:aws:iam::123456789012:role/GitHubActionsRole',
   },
 };
 
@@ -24,7 +25,15 @@ const project = new awscdk.AwsCdkTypeScriptApp({
   projenrcTs: true,
   ...cdkConfigOptions,
   deps: ['cdk-nag', 'cdk-pipelines-github'], /* Runtime dependencies of this module. */
-  devDeps: ['husky', 'projen'], /* Build dependencies for this module. */
+  devDeps: ['husky', 'projen', 'prettier'], /* Build dependencies for this module. */
+  prettier: true,
+  prettierOptions: {
+    settings: {
+      semi: true,
+      singleQuote: true,
+      trailingComma: javascript.TrailingComma.ES5,
+    },
+  },
   tsconfig: {
     compilerOptions: {
       strict: true,
@@ -39,6 +48,7 @@ const project = new awscdk.AwsCdkTypeScriptApp({
   authorEmail: 'robertvesterinen@pm.me',
   authorName: 'Robert Vesterinen',
   authorUrl: 'https://github.com/v3se',
+  vscode: true,
 });
 
 // Setup husky automatically after install
