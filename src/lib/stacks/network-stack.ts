@@ -1,12 +1,14 @@
-import { App, Stack, StackProps, aws_ec2 as ec2 } from 'aws-cdk-lib';
+import { Stack, StackProps, aws_ec2 as ec2 } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 
 export class NetworkStack extends Stack {
+  public readonly vpc: ec2.Vpc;
+
   constructor(scope: Construct, id: string, props: StackProps = {}) {
     super(scope, id, props);
 
-    const vpc = new ec2.Vpc(this, 'AppVpc', {
-      maxAzs: 3,
+    this.vpc = new ec2.Vpc(this, 'AppVpc', {
+      maxAzs: 2,
       natGateways: 0,
     });
   }
