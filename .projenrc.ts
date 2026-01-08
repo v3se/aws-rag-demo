@@ -33,8 +33,12 @@ const project = new awscdk.AwsCdkTypeScriptApp({
       noPropertyAccessFromIndexSignature: true,
     },
   },
-  // description: undefined,  /* The description is just a string that helps people understand the purpose of the package. */
-  // packageName: undefined,  /* The "name" in package.json. */
+  dependabot: true,
+  description: 'An AWS CDK project to demonstrate RAG architecture on AWS',
+  packageName: 'aws-rag-demo',
+  authorEmail: 'robertvesterinen@pm.me',
+  authorName: 'Robert Vesterinen',
+  authorUrl: 'https://github.com/v3se',
 });
 
 // Setup husky automatically after install
