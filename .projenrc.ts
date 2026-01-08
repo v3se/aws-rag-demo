@@ -23,8 +23,8 @@ const project = new awscdk.AwsCdkTypeScriptApp({
   name: 'aws-rag-demo',
   projenrcTs: true,
   ...cdkConfigOptions,
-  deps: ['cdk-nag'], /* Runtime dependencies of this module. */
-  devDeps: ['husky'], /* Build dependencies for this module. */
+  deps: ['cdk-nag', 'cdk-pipelines-github'], /* Runtime dependencies of this module. */
+  devDeps: ['husky', 'projen'], /* Build dependencies for this module. */
   tsconfig: {
     compilerOptions: {
       strict: true,
