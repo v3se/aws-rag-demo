@@ -1,3 +1,14 @@
+import { StackProps } from 'aws-cdk-lib';
+
+/**
+ * Custom stack properties that contain common props for
+ * all stacks
+ */
+
+export interface CustomStackProps extends StackProps {
+  readonly environment: EnvironmentName;
+}
+
 /**
  * Environment configuration for CDK deployments.
  *
