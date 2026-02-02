@@ -3,7 +3,7 @@ import { ShellStep } from 'aws-cdk-lib/pipelines';
 import { GitHubWorkflow, AwsCredentials } from 'cdk-pipelines-github';
 import { Construct } from 'constructs';
 import { EnvironmentName, getEnvironment } from '../config';
-import { StorageStack } from './stacks/storage-stack';
+import { KnowledgeBaseStack } from './stacks/knowledge-base-stack';
 
 interface CustomStageProps extends StageProps {
   readonly environment: EnvironmentName;
@@ -12,7 +12,9 @@ interface CustomStageProps extends StageProps {
 class ApplicationStage extends Stage {
   constructor(scope: Construct, id: string, props: CustomStageProps) {
     super(scope, id, props);
-    new StorageStack(this, 'StorageStack', { environment: props.environment });
+    new KnowledgeBaseStack(this, 'StorageStack', {
+      environment: props.environment,
+    });
   }
 }
 

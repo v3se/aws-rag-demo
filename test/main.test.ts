@@ -1,10 +1,10 @@
 import { App } from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
-import { StorageStack } from '../src/lib/stacks/storage-stack';
+import { KnowledgeBaseStack } from '../src/lib/stacks/knowledge-base-stack';
 
 test('NetworkStack creates VPC', () => {
   const app = new App();
-  const stack = new StorageStack(app, 'TestNetworkStack', {
+  const stack = new KnowledgeBaseStack(app, 'TestKnowledgeBaseStack', {
     environment: 'dev',
   });
 
