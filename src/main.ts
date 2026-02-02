@@ -1,6 +1,7 @@
-import { App, Aspects } from 'aws-cdk-lib';
+import { App, Aspects, RemovalPolicy } from 'aws-cdk-lib';
 import { AwsSolutionsChecks } from 'cdk-nag';
 import { getEnvironment } from './config';
+import { ApplyRemovalPolicyAspect } from './lib/custom-aspects';
 import { createPipeline } from './lib/pipeline';
 
 const app = new App();
@@ -15,5 +16,6 @@ createPipeline(app, {
 
 // Aspect to run cdk-nag checks
 Aspects.of(app).add(new AwsSolutionsChecks());
+Aspects.of(app).add(new ApplyRemovalPolicyAspect(RemovalPolicy.DESTROY));
 
 app.synth();
