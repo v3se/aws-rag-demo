@@ -54,4 +54,6 @@ junit.xml
 /cdk.out/
 .cdk.staging/
 .parcel-cache/
+!/.vscode/extensions.json
+!/.vscode/settings.json
 !/.projenrc.ts

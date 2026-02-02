@@ -17,6 +17,11 @@
   resolved "https://registry.yarnpkg.com/@aws-cdk/aws-lambda-python-alpha/-/aws-lambda-python-alpha-2.233.0-alpha.0.tgz#58b76c92d3453d37f8ba29cd73a420ffc72f5280"
   integrity sha512-46YX5kSwTjTTnRQJ8AvlNKHHNGDWQG9tXrNhOkzh4XueCyn3VSQ0Pa0RAJmwejt8wZprysGvnmon7Bt6zlgXIw==
 
+"@aws-cdk/aws-lambda-python-alpha@^2.237.0-alpha.0":
+  version "2.237.0-alpha.0"
+  resolved "https://registry.yarnpkg.com/@aws-cdk/aws-lambda-python-alpha/-/aws-lambda-python-alpha-2.237.0-alpha.0.tgz#d698768588003971ddae320a5e8ed31e9acaa0f6"
+  integrity sha512-M6SGIyVPapVBtlyYN9s+I7HxM65uOooed1hsgQxOaqlrdv/TDDLBqIGw+PZN5eKuQfePT32kEACMLiy1Rk6zGw==
+
 "@aws-cdk/cloud-assembly-schema@^48.20.0":
   version "48.20.0"
   resolved "https://registry.yarnpkg.com/@aws-cdk/cloud-assembly-schema/-/cloud-assembly-schema-48.20.0.tgz#a2b60373cfbe228f901f62f0d7e2c5e2fe40702d"

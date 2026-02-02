@@ -28,6 +28,7 @@ const project = new awscdk.AwsCdkTypeScriptApp({
     'cdk-nag',
     'cdk-pipelines-github',
     '@cdklabs/generative-ai-cdk-constructs',
+    '@aws-cdk/aws-lambda-python-alpha',
   ] /* Runtime dependencies of this module. */,
   devDeps: [
     'husky',
@@ -64,5 +65,32 @@ project.package.setScript(
   'postinstall',
   'npx husky init && echo "npm run eslint" > .husky/pre-commit'
 );
+
+// VS Code extension recommendations
+project.vscode?.extensions.addRecommendations(
+  'esbenp.prettier-vscode', // TypeScript/JS formatter
+  'charliermarsh.ruff' // Python formatter & linter
+);
+
+// VS Code formatter settings
+project.vscode?.settings.addSettings({
+  // TypeScript/JavaScript - use Prettier
+  '[typescript]': {
+    'editor.defaultFormatter': 'esbenp.prettier-vscode',
+    'editor.formatOnSave': true,
+  },
+  '[javascript]': {
+    'editor.defaultFormatter': 'esbenp.prettier-vscode',
+    'editor.formatOnSave': true,
+  },
+  // Python - use Ruff (fast, modern formatter for Lambda code)
+  '[python]': {
+    'editor.defaultFormatter': 'charliermarsh.ruff',
+    'editor.formatOnSave': true,
+    'editor.codeActionsOnSave': {
+      'source.organizeImports': 'explicit',
+    },
+  },
+});
 
 project.synth();
