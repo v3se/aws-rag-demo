@@ -1,6 +1,6 @@
 import { App, Aspects } from 'aws-cdk-lib';
 import { AwsSolutionsChecks } from 'cdk-nag';
-import { getEnvironment, getCdkEnvironment } from './config';
+import { getEnvironment } from './config';
 import { createPipeline } from './lib/pipeline';
 
 const app = new App();
@@ -10,9 +10,7 @@ const devConfig = getEnvironment('dev');
 
 createPipeline(app, {
   oidcRoleArn: devConfig.githubRoleArn,
-  environments: {
-    dev: getCdkEnvironment('dev'),
-  },
+  deployEnvironments: ['dev'],
 });
 
 // Aspect to run cdk-nag checks

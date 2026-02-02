@@ -1,13 +1,18 @@
-import { App, Stage, StageProps, Environment } from 'aws-cdk-lib';
+import { App, Stage, StageProps } from 'aws-cdk-lib';
 import { ShellStep } from 'aws-cdk-lib/pipelines';
 import { GitHubWorkflow, AwsCredentials } from 'cdk-pipelines-github';
 import { Construct } from 'constructs';
-import { NetworkStack } from './stacks/network-stack';
+import { EnvironmentName, getEnvironment } from '../config';
+import { StorageStack } from './stacks/storage-stack';
+
+interface CustomStageProps extends StageProps {
+  readonly environment: EnvironmentName;
+}
 
 class ApplicationStage extends Stage {
-  constructor(scope: Construct, id: string, props?: StageProps) {
+  constructor(scope: Construct, id: string, props: CustomStageProps) {
     super(scope, id, props);
-    new NetworkStack(this, 'NetworkStack');
+    new StorageStack(this, 'StorageStack', { environment: props.environment });
   }
 }
 
@@ -18,13 +23,13 @@ interface PipelineConfig {
   /** ARN of the IAM role for GitHub OIDC authentication */
   oidcRoleArn: string;
 
-  /** AWS environments to deploy to */
-  environments: {
-    /** Development environment configuration */
-    dev: Environment;
-    /** Production environment configuration (optional) */
-    prod?: Environment;
-  };
+  /** Environments to deploy to (in order) */
+  deployEnvironments: EnvironmentName[];
+}
+
+/** Capitalizes first letter: 'dev' → 'Dev' */
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 /**
@@ -67,18 +72,17 @@ export function createPipeline(
     }),
   });
 
-  // Add dev stage
-  pipeline.addStage(
-    new ApplicationStage(app, 'Dev', {
-      env: config.environments.dev,
-    })
-  );
+  // Add stages for each configured environment
+  for (const envName of config.deployEnvironments) {
+    const envConfig = getEnvironment(envName);
 
-  // Add prod stage if configured
-  if (config.environments.prod) {
     pipeline.addStage(
-      new ApplicationStage(app, 'Prod', {
-        env: config.environments.prod,
+      new ApplicationStage(app, `Application${capitalize(envName)}`, {
+        env: {
+          account: envConfig.account,
+          region: envConfig.region,
+        },
+        environment: envName,
       })
     );
   }

@@ -27,6 +27,7 @@ const project = new awscdk.AwsCdkTypeScriptApp({
   deps: [
     'cdk-nag',
     'cdk-pipelines-github',
+    '@cdklabs/generative-ai-cdk-constructs',
   ] /* Runtime dependencies of this module. */,
   devDeps: [
     'husky',

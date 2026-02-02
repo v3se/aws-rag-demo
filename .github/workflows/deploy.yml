@@ -62,7 +62,8 @@ jobs:
           role-to-assume: arn:aws:iam::649206900216:role/GithubActionsOIDC
       - id: Publish
         name: Publish Assets-FileAsset1
-        run: /bin/bash ./cdk.out/assembly-Dev/publish-Assets-FileAsset1-step.sh
+        run: /bin/bash
+          ./cdk.out/assembly-ApplicationDev/publish-Assets-FileAsset1-step.sh
   Assets-FileAsset2:
     name: Publish Assets Assets-FileAsset2
     needs:
@@ -90,9 +91,10 @@ jobs:
           role-to-assume: arn:aws:iam::649206900216:role/GithubActionsOIDC
       - id: Publish
         name: Publish Assets-FileAsset2
-        run: /bin/bash ./cdk.out/assembly-Dev/publish-Assets-FileAsset2-step.sh
-  Dev-NetworkStack-Deploy:
-    name: Deploy DevNetworkStackFC14916F
+        run: /bin/bash
+          ./cdk.out/assembly-ApplicationDev/publish-Assets-FileAsset2-step.sh
+  ApplicationDev-StorageStack-Deploy:
+    name: Deploy ApplicationDevStorageStackE1222558
     permissions:
       contents: read
       id-token: write
@@ -123,7 +125,7 @@ jobs:
       - id: Deploy
         uses: aws-actions/aws-cloudformation-github-deploy@v1
         with:
-          name: Dev-NetworkStack
+          name: ApplicationDev-StorageStack
           template: https://cdk-hnb659fds-assets-649206900216-eu-north-1.s3.eu-north-1.amazonaws.com/${{
             needs.Assets-FileAsset1.outputs.asset-hash }}.json
           no-fail-on-empty-changeset: "1"
