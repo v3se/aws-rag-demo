@@ -219,4 +219,5 @@ jobs:
           template: https://cdk-hnb659fds-assets-649206900216-eu-north-1.s3.eu-north-1.amazonaws.com/${{
             needs.Assets-FileAsset1.outputs.asset-hash }}.json
           no-fail-on-empty-changeset: "1"
+          capabilities: CAPABILITY_NAMED_IAM
           role-arn: arn:aws:iam::649206900216:role/cdk-hnb659fds-cfn-exec-role-649206900216-eu-north-1

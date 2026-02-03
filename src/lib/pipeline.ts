@@ -1,6 +1,10 @@
 import { App, Stage, StageProps } from 'aws-cdk-lib';
 import { ShellStep } from 'aws-cdk-lib/pipelines';
-import { GitHubWorkflow, AwsCredentials } from 'cdk-pipelines-github';
+import {
+  GitHubWorkflow,
+  AwsCredentials,
+  StackCapabilities,
+} from 'cdk-pipelines-github';
 import { Construct } from 'constructs';
 import { EnvironmentName, getEnvironment } from '../config';
 import { KnowledgeBaseStack } from './stacks/knowledge-base-stack';
@@ -78,14 +82,17 @@ export function createPipeline(
   for (const envName of config.deployEnvironments) {
     const envConfig = getEnvironment(envName);
 
-    pipeline.addStage(
+    pipeline.addStageWithGitHubOptions(
       new ApplicationStage(app, `Application${capitalize(envName)}`, {
         env: {
           account: envConfig.account,
           region: envConfig.region,
         },
         environment: envName,
-      })
+      }),
+      {
+        stackCapabilities: [StackCapabilities.NAMED_IAM],
+      }
     );
   }
 
