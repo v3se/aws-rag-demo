@@ -35,6 +35,35 @@ jobs:
           name: cdk.out
           path: cdk.out
           include-hidden-files: true
+  Assets-DockerAsset1:
+    name: Publish Assets Assets-DockerAsset1
+    needs:
+      - Build-Synth
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    outputs:
+      asset-hash: ${{ steps.Publish.outputs.asset-hash }}
+    steps:
+      - name: Download cdk.out
+        uses: actions/download-artifact@v4
+        with:
+          name: cdk.out
+          path: cdk.out
+      - name: Install
+        run: npm install --no-save cdk-assets
+      - name: Authenticate Via OIDC Role
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: us-west-2
+          role-duration-seconds: 1800
+          role-skip-session-tagging: true
+          role-to-assume: arn:aws:iam::649206900216:role/GithubActionsOIDC
+      - id: Publish
+        name: Publish Assets-DockerAsset1
+        run: /bin/bash
+          ./cdk.out/assembly-ApplicationDev/publish-Assets-DockerAsset1-step.sh
   Assets-FileAsset1:
     name: Publish Assets Assets-FileAsset1
     needs:
@@ -180,6 +209,35 @@ jobs:
         name: Publish Assets-FileAsset5
         run: /bin/bash
           ./cdk.out/assembly-ApplicationDev/publish-Assets-FileAsset5-step.sh
+  Assets-FileAsset6:
+    name: Publish Assets Assets-FileAsset6
+    needs:
+      - Build-Synth
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    outputs:
+      asset-hash: ${{ steps.Publish.outputs.asset-hash }}
+    steps:
+      - name: Download cdk.out
+        uses: actions/download-artifact@v4
+        with:
+          name: cdk.out
+          path: cdk.out
+      - name: Install
+        run: npm install --no-save cdk-assets
+      - name: Authenticate Via OIDC Role
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: us-west-2
+          role-duration-seconds: 1800
+          role-skip-session-tagging: true
+          role-to-assume: arn:aws:iam::649206900216:role/GithubActionsOIDC
+      - id: Publish
+        name: Publish Assets-FileAsset6
+        run: /bin/bash
+          ./cdk.out/assembly-ApplicationDev/publish-Assets-FileAsset6-step.sh
   ApplicationDev-KnowledgeBaseStack-Deploy:
     name: Deploy ApplicationDevKnowledgeBaseStackAD5625B3
     permissions:
@@ -218,6 +276,45 @@ jobs:
           name: ApplicationDev-KnowledgeBaseStack
           template: https://cdk-hnb659fds-assets-649206900216-eu-north-1.s3.eu-north-1.amazonaws.com/${{
             needs.Assets-FileAsset1.outputs.asset-hash }}.json
+          no-fail-on-empty-changeset: "1"
+          capabilities: CAPABILITY_NAMED_IAM
+          role-arn: arn:aws:iam::649206900216:role/cdk-hnb659fds-cfn-exec-role-649206900216-eu-north-1
+  ApplicationDev-ApiStack-Deploy:
+    name: Deploy ApplicationDevApiStack344B9091
+    permissions:
+      contents: read
+      id-token: write
+    needs:
+      - Build-Synth
+      - Assets-FileAsset6
+      - Assets-DockerAsset1
+      - ApplicationDev-KnowledgeBaseStack-Deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Authenticate Via OIDC Role
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: eu-north-1
+          role-duration-seconds: 1800
+          role-skip-session-tagging: true
+          role-to-assume: arn:aws:iam::649206900216:role/GithubActionsOIDC
+      - name: Assume CDK Deploy Role
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: eu-north-1
+          role-duration-seconds: 1800
+          role-skip-session-tagging: true
+          aws-access-key-id: ${{ env.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ env.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ env.AWS_SESSION_TOKEN }}
+          role-to-assume: arn:aws:iam::649206900216:role/cdk-hnb659fds-deploy-role-649206900216-eu-north-1
+          role-external-id: Pipeline
+      - id: Deploy
+        uses: aws-actions/aws-cloudformation-github-deploy@v1
+        with:
+          name: ApplicationDev-ApiStack
+          template: https://cdk-hnb659fds-assets-649206900216-eu-north-1.s3.eu-north-1.amazonaws.com/${{
+            needs.Assets-FileAsset6.outputs.asset-hash }}.json
           no-fail-on-empty-changeset: "1"
           capabilities: CAPABILITY_NAMED_IAM
           role-arn: arn:aws:iam::649206900216:role/cdk-hnb659fds-cfn-exec-role-649206900216-eu-north-1
