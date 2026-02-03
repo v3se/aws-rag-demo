@@ -6,6 +6,8 @@ import { createPipeline } from './lib/pipeline';
 
 const app = new App();
 
+Aspects.of(app).add(new ApplyRemovalPolicyAspect(RemovalPolicy.DESTROY));
+
 // Get typed environment configurations
 const devConfig = getEnvironment('dev');
 
@@ -16,6 +18,5 @@ createPipeline(app, {
 
 // Aspect to run cdk-nag checks
 Aspects.of(app).add(new AwsSolutionsChecks());
-Aspects.of(app).add(new ApplyRemovalPolicyAspect(RemovalPolicy.DESTROY));
 
 app.synth();

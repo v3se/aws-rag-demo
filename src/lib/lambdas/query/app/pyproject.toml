@@ -1,0 +1,12 @@
+[project]
+name = "query"
+version = "0.1.0"
+description = "This Lambda function handles AWS Bedrock RAG queries"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "aws-lambda-powertools[tracer]",
+    "boto3>=1.42.30",
+    "mangum",
+    "fastapi"
+]

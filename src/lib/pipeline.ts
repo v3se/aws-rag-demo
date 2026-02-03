@@ -12,7 +12,7 @@ interface CustomStageProps extends StageProps {
 class ApplicationStage extends Stage {
   constructor(scope: Construct, id: string, props: CustomStageProps) {
     super(scope, id, props);
-    new KnowledgeBaseStack(this, 'StorageStack', {
+    new KnowledgeBaseStack(this, 'KnowledgeBaseStack', {
       environment: props.environment,
     });
   }

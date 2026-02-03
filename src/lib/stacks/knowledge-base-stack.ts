@@ -1,5 +1,5 @@
 import { bedrock, s3vectors } from '@cdklabs/generative-ai-cdk-constructs';
-import { Stack, Duration, aws_s3 as s3 } from 'aws-cdk-lib';
+import { Stack, Duration, aws_s3 as s3, RemovalPolicy } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import { CustomStackProps } from '../../config';
 
@@ -11,6 +11,7 @@ export class KnowledgeBaseStack extends Stack {
 
     const vectorBucket = new s3vectors.VectorBucket(this, 'VectorBucket', {
       autoDeleteObjects: true,
+      removalPolicy: RemovalPolicy.DESTROY,
     });
 
     const vectorIndex = new s3vectors.VectorIndex(this, 'VectorIndex', {
@@ -29,6 +30,7 @@ export class KnowledgeBaseStack extends Stack {
     const docBucket = new s3.Bucket(this, 'DocBucket', {
       versioned: true,
       autoDeleteObjects: true,
+      removalPolicy: RemovalPolicy.DESTROY,
       lifecycleRules: [
         {
           abortIncompleteMultipartUploadAfter: Duration.days(1),
