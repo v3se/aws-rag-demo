@@ -7,6 +7,7 @@ import {
 } from 'cdk-pipelines-github';
 import { Construct } from 'constructs';
 import { EnvironmentName, getEnvironment } from '../config';
+import { ApiStack } from './stacks/api-stack';
 import { KnowledgeBaseStack } from './stacks/knowledge-base-stack';
 
 interface CustomStageProps extends StageProps {
@@ -16,8 +17,13 @@ interface CustomStageProps extends StageProps {
 class ApplicationStage extends Stage {
   constructor(scope: Construct, id: string, props: CustomStageProps) {
     super(scope, id, props);
-    new KnowledgeBaseStack(this, 'KnowledgeBaseStack', {
+    const kbStack = new KnowledgeBaseStack(this, 'KnowledgeBaseStack', {
       environment: props.environment,
+    });
+    new ApiStack(this, 'ApiStack', {
+      environment: props.environment,
+      knowledgeBase: kbStack.knowledgeBase,
+      model: kbStack.model,
     });
   }
 }

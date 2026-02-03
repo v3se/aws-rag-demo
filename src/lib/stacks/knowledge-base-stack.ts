@@ -4,10 +4,12 @@ import { Construct } from 'constructs';
 import { CustomStackProps } from '../../config';
 
 export class KnowledgeBaseStack extends Stack {
+  public readonly knowledgeBase: bedrock.VectorKnowledgeBase;
+  public readonly model: bedrock.BedrockFoundationModel;
   constructor(scope: Construct, id: string, props: CustomStackProps) {
     super(scope, id, props);
 
-    const model = bedrock.BedrockFoundationModel.TITAN_EMBED_TEXT_V1;
+    this.model = bedrock.BedrockFoundationModel.TITAN_EMBED_TEXT_V1;
 
     const vectorBucket = new s3vectors.VectorBucket(this, 'VectorBucket', {
       autoDeleteObjects: true,
@@ -16,16 +18,20 @@ export class KnowledgeBaseStack extends Stack {
 
     const vectorIndex = new s3vectors.VectorIndex(this, 'VectorIndex', {
       vectorBucket: vectorBucket,
-      dimension: model.vectorDimensions!,
+      dimension: this.model.vectorDimensions!,
       nonFilterableMetadataKeys: ['AMAZON_BEDROCK_TEXT'],
     });
 
-    const kb = new bedrock.VectorKnowledgeBase(this, 'KnowledgeBase', {
-      embeddingsModel: model,
-      vectorStore: vectorIndex,
-      instruction:
-        'Use this knowledge base to answer questions about the documentation.',
-    });
+    this.knowledgeBase = new bedrock.VectorKnowledgeBase(
+      this,
+      'KnowledgeBase',
+      {
+        embeddingsModel: this.model,
+        vectorStore: vectorIndex,
+        instruction:
+          'Use this knowledge base to answer questions about the documentation.',
+      }
+    );
 
     const docBucket = new s3.Bucket(this, 'DocBucket', {
       versioned: true,
@@ -40,7 +46,7 @@ export class KnowledgeBaseStack extends Stack {
 
     new bedrock.S3DataSource(this, 'DataSource', {
       bucket: docBucket,
-      knowledgeBase: kb,
+      knowledgeBase: this.knowledgeBase,
       dataSourceName: 'docs',
       chunkingStrategy: bedrock.ChunkingStrategy.fixedSize({
         maxTokens: 500,
