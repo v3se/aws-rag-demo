@@ -1,14 +1,10 @@
 # Makefile for CDK stack management
 # aws-rag-demo CDK application
-#
-# Stack deployed via GitHub Actions to CloudFormation:
-#   - Dev-NetworkStack (eu-north-1)
 
-.PHONY: help destroy-dev destroy-all list-stacks synth clean-cdk-assets
+.PHONY: help destroy-env destroy-app destroy-all list-stacks list-cdk-stacks synth clean-cdk-assets
 
 # Configuration
 REGION ?= eu-north-1
-STACK_NAME := Dev-NetworkStack
 
 # Default target
 help:
@@ -16,19 +12,22 @@ help:
 	@echo "=============================="
 	@echo ""
 	@echo "  make list-stacks       - List deployed CloudFormation stacks"
+	@echo "  make list-cdk-stacks   - List stacks defined in CDK app"
 	@echo "  make synth             - Synthesize CDK stacks locally"
 	@echo ""
 	@echo "Destroy Commands:"
-	@echo "  make destroy-dev       - Destroy Dev-NetworkStack"
-	@echo "  make destroy-all       - Destroy all application stacks"
-	@echo "  make clean-cdk-assets  - Remove CDK staging bucket contents"
+	@echo "  make destroy-env ENV=dev   - Destroy stacks for a specific environment"
+	@echo "  make destroy-app           - Destroy all Application stacks (all envs)"
+	@echo "  make destroy-all           - Destroy ALL stacks including Pipeline"
+	@echo "  make clean-cdk-assets      - Remove CDK staging bucket contents"
 	@echo ""
 	@echo "Options:"
 	@echo "  PROFILE=<name>         - Use specific AWS profile"
 	@echo "  REGION=<region>        - Override region (default: eu-north-1)"
 	@echo ""
 	@echo "Examples:"
-	@echo "  make destroy-dev PROFILE=my-profile"
+	@echo "  make destroy-env ENV=dev"
+	@echo "  make destroy-env ENV=prod PROFILE=my-profile"
 	@echo "  make list-stacks PROFILE=my-profile"
 
 # Build AWS CLI args based on options
@@ -37,13 +36,24 @@ ifdef PROFILE
 	AWS_ARGS += --profile $(PROFILE)
 endif
 
+CDK_ARGS :=
+ifdef PROFILE
+	CDK_ARGS += --profile $(PROFILE)
+endif
+
+# List stacks defined in CDK app
+list-cdk-stacks:
+	@echo "Stacks defined in CDK app:"
+	@echo "--------------------------"
+	@npx cdk list
+
 # List deployed CloudFormation stacks
 list-stacks:
 	@echo "Listing CloudFormation stacks in $(REGION)..."
 	aws cloudformation list-stacks \
 		--region $(REGION) \
 		--stack-status-filter CREATE_COMPLETE UPDATE_COMPLETE \
-		--query 'StackSummaries[?contains(StackName, `Dev-`) || contains(StackName, `Prod-`)].{Name:StackName,Status:StackStatus,Created:CreationTime}' \
+		--query 'StackSummaries[?contains(StackName, `Application`) || contains(StackName, `Pipeline`)].{Name:StackName,Status:StackStatus,Created:CreationTime}' \
 		--output table \
 		$(AWS_ARGS)
 
@@ -51,25 +61,38 @@ list-stacks:
 synth:
 	npx cdk synth
 
-# Destroy Dev-NetworkStack via CloudFormation
-destroy-dev:
-	@echo "Destroying $(STACK_NAME) in $(REGION)..."
-	@echo "This will delete all resources in the stack."
-	@read -p "Are you sure? [y/N] " confirm && [ "$$confirm" = "y" ] || exit 1
-	aws cloudformation delete-stack \
-		--stack-name $(STACK_NAME) \
-		--region $(REGION) \
-		$(AWS_ARGS)
-	@echo "Waiting for stack deletion to complete..."
-	aws cloudformation wait stack-delete-complete \
-		--stack-name $(STACK_NAME) \
-		--region $(REGION) \
-		$(AWS_ARGS)
-	@echo "Stack $(STACK_NAME) deleted successfully."
+# Helper: Get CloudFormation stack names from CDK list (transforms / to -)
+# Usage: $(call get-cfn-stacks,FILTER)
+# Example: $(call get-cfn-stacks,ApplicationDev) returns "ApplicationDev-ApiStack ApplicationDev-KnowledgeBaseStack"
+define delete-stacks
+	@STACKS=$$(npx cdk list 2>/dev/null | grep "$(1)" | sed 's|/|-|g' | sed 's| *(.*)||' | tac | tr '\n' ' ' || true); \
+	echo "Stacks to destroy: $$STACKS"; \
+	if [ -z "$$STACKS" ]; then echo "No stacks matching '$(1)' found"; exit 0; fi; \
+	read -p "Are you sure you want to destroy these stacks? [y/N] " confirm && [ "$$confirm" = "y" ] || exit 1; \
+	for stack in $$STACKS; do \
+		echo "Deleting $$stack..."; \
+		aws cloudformation delete-stack --stack-name $$stack --region $(REGION) $(AWS_ARGS); \
+		aws cloudformation wait stack-delete-complete --stack-name $$stack --region $(REGION) $(AWS_ARGS); \
+		echo "$$stack deleted."; \
+	done
+endef
 
-# Destroy all application stacks
-destroy-all: destroy-dev
-	@echo "All application stacks destroyed."
+# Destroy stacks by environment (pass ENV=dev, ENV=prod, etc.)
+destroy-env:
+ifndef ENV
+	$(error ENV is required. Usage: make destroy-env ENV=dev)
+endif
+	$(call delete-stacks,Application$(shell echo $(ENV) | sed 's/.*/\u&/'))
+
+# Destroy all Application stacks (all environments)
+destroy-app:
+	$(call delete-stacks,Application)
+
+# Destroy ALL stacks including Pipeline
+destroy-all:
+	@echo "WARNING: This will destroy ALL stacks including the Pipeline!"
+	@read -p "Are you sure? [y/N] " confirm && [ "$$confirm" = "y" ] || exit 1
+	$(call delete-stacks,)
 
 # Clean up CDK staging bucket (optional cleanup)
 clean-cdk-assets:
