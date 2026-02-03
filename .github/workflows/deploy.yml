@@ -93,8 +93,95 @@ jobs:
         name: Publish Assets-FileAsset2
         run: /bin/bash
           ./cdk.out/assembly-ApplicationDev/publish-Assets-FileAsset2-step.sh
-  ApplicationDev-StorageStack-Deploy:
-    name: Deploy ApplicationDevStorageStackE1222558
+  Assets-FileAsset3:
+    name: Publish Assets Assets-FileAsset3
+    needs:
+      - Build-Synth
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    outputs:
+      asset-hash: ${{ steps.Publish.outputs.asset-hash }}
+    steps:
+      - name: Download cdk.out
+        uses: actions/download-artifact@v4
+        with:
+          name: cdk.out
+          path: cdk.out
+      - name: Install
+        run: npm install --no-save cdk-assets
+      - name: Authenticate Via OIDC Role
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: us-west-2
+          role-duration-seconds: 1800
+          role-skip-session-tagging: true
+          role-to-assume: arn:aws:iam::649206900216:role/GithubActionsOIDC
+      - id: Publish
+        name: Publish Assets-FileAsset3
+        run: /bin/bash
+          ./cdk.out/assembly-ApplicationDev/publish-Assets-FileAsset3-step.sh
+  Assets-FileAsset4:
+    name: Publish Assets Assets-FileAsset4
+    needs:
+      - Build-Synth
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    outputs:
+      asset-hash: ${{ steps.Publish.outputs.asset-hash }}
+    steps:
+      - name: Download cdk.out
+        uses: actions/download-artifact@v4
+        with:
+          name: cdk.out
+          path: cdk.out
+      - name: Install
+        run: npm install --no-save cdk-assets
+      - name: Authenticate Via OIDC Role
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: us-west-2
+          role-duration-seconds: 1800
+          role-skip-session-tagging: true
+          role-to-assume: arn:aws:iam::649206900216:role/GithubActionsOIDC
+      - id: Publish
+        name: Publish Assets-FileAsset4
+        run: /bin/bash
+          ./cdk.out/assembly-ApplicationDev/publish-Assets-FileAsset4-step.sh
+  Assets-FileAsset5:
+    name: Publish Assets Assets-FileAsset5
+    needs:
+      - Build-Synth
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    outputs:
+      asset-hash: ${{ steps.Publish.outputs.asset-hash }}
+    steps:
+      - name: Download cdk.out
+        uses: actions/download-artifact@v4
+        with:
+          name: cdk.out
+          path: cdk.out
+      - name: Install
+        run: npm install --no-save cdk-assets
+      - name: Authenticate Via OIDC Role
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: us-west-2
+          role-duration-seconds: 1800
+          role-skip-session-tagging: true
+          role-to-assume: arn:aws:iam::649206900216:role/GithubActionsOIDC
+      - id: Publish
+        name: Publish Assets-FileAsset5
+        run: /bin/bash
+          ./cdk.out/assembly-ApplicationDev/publish-Assets-FileAsset5-step.sh
+  ApplicationDev-KnowledgeBaseStack-Deploy:
+    name: Deploy ApplicationDevKnowledgeBaseStackAD5625B3
     permissions:
       contents: read
       id-token: write
@@ -102,6 +189,9 @@ jobs:
       - Build-Synth
       - Assets-FileAsset1
       - Assets-FileAsset2
+      - Assets-FileAsset3
+      - Assets-FileAsset4
+      - Assets-FileAsset5
     runs-on: ubuntu-latest
     steps:
       - name: Authenticate Via OIDC Role
@@ -125,7 +215,7 @@ jobs:
       - id: Deploy
         uses: aws-actions/aws-cloudformation-github-deploy@v1
         with:
-          name: ApplicationDev-StorageStack
+          name: ApplicationDev-KnowledgeBaseStack
           template: https://cdk-hnb659fds-assets-649206900216-eu-north-1.s3.eu-north-1.amazonaws.com/${{
             needs.Assets-FileAsset1.outputs.asset-hash }}.json
           no-fail-on-empty-changeset: "1"
