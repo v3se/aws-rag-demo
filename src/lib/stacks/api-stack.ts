@@ -12,9 +12,6 @@ import {
 import { Construct } from 'constructs';
 import { CustomStackProps } from '../../config';
 
-const UV_VERSION = '0.5.18';
-const PYTHON_VERSION = '3.12';
-
 /**
  * Props for the ApiStack.
  */
