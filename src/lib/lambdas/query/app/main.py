@@ -3,7 +3,9 @@ from aws_lambda_powertools.event_handler import APIGatewayRestResolver
 from aws_lambda_powertools.utilities.typing import LambdaContext
 
 from lib.lambdas.query.app.models.misc_models import HealthResponse
-from lib.lambdas.query.app.routes.chat_routes import register_query_routes
+from lib.lambdas.query.app.routes.chat_routes import register_chat_routes
+from lib.lambdas.query.app.routes.document_routes import register_document_routes
+from lib.lambdas.query.app.routes.model_routes import register_model_routes
 
 logger = Logger()
 tracer = Tracer()
