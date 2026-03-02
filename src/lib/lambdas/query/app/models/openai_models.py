@@ -28,6 +28,11 @@ class Usage(BaseModel):
     total_tokens: int
 
 
+class Citation(BaseModel):
+    text: str
+    source: str
+
+
 class ChatCompletionResponse(BaseModel):
     model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
     id: str
@@ -36,6 +41,7 @@ class ChatCompletionResponse(BaseModel):
     model: str
     choices: list[Choice]
     usage: Usage
+    citations: Optional[list[Citation]] = None
 
 
 class ModelObject(BaseModel):
