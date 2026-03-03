@@ -2,6 +2,7 @@ import os
 import uuid
 
 import boto3
+from botocore.config import Config
 from app.models.document_models import (
     DocumentListResponse,
     DocumentMetadata,
@@ -9,7 +10,13 @@ from app.models.document_models import (
     DocumentUploadResponse,
 )
 
-s3 = boto3.client("s3", region_name=os.environ.get("AWS_REGION", "eu-north-1"))
+_region = os.environ.get("AWS_REGION", "eu-north-1")
+s3 = boto3.client(
+    "s3",
+    region_name=_region,
+    endpoint_url=f"https://s3.{_region}.amazonaws.com",
+    config=Config(signature_version="s3v4"),
+)
 BUCKET = os.environ.get("DOCUMENT_BUCKET", "")
 
 
