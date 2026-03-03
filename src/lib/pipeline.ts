@@ -24,6 +24,7 @@ class ApplicationStage extends Stage {
       environment: props.environment,
       knowledgeBase: kbStack.knowledgeBase,
       model: kbStack.model,
+      document_bucket: kbStack.docBucket,
     });
   }
 }

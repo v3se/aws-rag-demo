@@ -9,6 +9,7 @@ import {
   DockerImageFunction,
   DockerImageCode,
 } from 'aws-cdk-lib/aws-lambda';
+import { Bucket } from 'aws-cdk-lib/aws-s3';
 import { Construct } from 'constructs';
 import { CustomStackProps } from '../../config';
 
@@ -20,6 +21,8 @@ export interface ApiStackProps extends CustomStackProps {
   readonly knowledgeBase: bedrock.VectorKnowledgeBase;
   /** The Bedrock Model that the Lambda needs access to */
   readonly model: bedrock.BedrockFoundationModel;
+  /** The S3 bucket where documents are stored */
+  readonly document_bucket: Bucket;
 }
 
 export class ApiStack extends Stack {
@@ -39,6 +42,7 @@ export class ApiStack extends Stack {
       environment: {
         POWERTOOLS_SERVICE_NAME: 'rag-query',
         KNOWLEDGE_BASE_ID: props.knowledgeBase.knowledgeBaseId,
+        DOCUMENT_BUCKET: props.document_bucket.bucketName,
       },
     });
 
