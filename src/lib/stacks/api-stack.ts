@@ -47,6 +47,7 @@ export class ApiStack extends Stack {
     });
 
     props.knowledgeBase.grantRetrieve(queryHandlerLambda);
+    props.document_bucket.grantReadWrite(queryHandlerLambda);
     props.model.grantInvoke(queryHandlerLambda);
 
     new LambdaRestApi(this, 'QueryApi', {
