@@ -1,9 +1,8 @@
 import os
 import uuid
-from typing import List
 
 import boto3
-from models.document_models import (
+from app.models.document_models import (
     DocumentListResponse,
     DocumentMetadata,
     DocumentUploadRequest,
@@ -42,7 +41,7 @@ def list_documents(owner_id: str) -> DocumentListResponse:
 
     prefix = f"{owner_id}/"
     result = s3.list_objects_v2(Bucket=BUCKET, Prefix=prefix)
-    docs: List[DocumentMetadata] = []
+    docs: list[DocumentMetadata] = []
     for obj in result.get("Contents", []):
         docs.append(
             DocumentMetadata(

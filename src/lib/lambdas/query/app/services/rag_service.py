@@ -3,7 +3,7 @@ import time
 import uuid
 
 import boto3
-from models.openai_models import (
+from app.models.openai_models import (
     ChatCompletionRequest,
     ChatCompletionResponse,
     ChatMessage,
