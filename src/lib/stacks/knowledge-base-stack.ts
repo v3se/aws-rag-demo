@@ -6,6 +6,7 @@ import { CustomStackProps } from '../../config';
 export class KnowledgeBaseStack extends Stack {
   public readonly knowledgeBase: bedrock.VectorKnowledgeBase;
   public readonly model: bedrock.BedrockFoundationModel;
+  public readonly docBucket: s3.Bucket;
   constructor(scope: Construct, id: string, props: CustomStackProps) {
     super(scope, id, props);
 
@@ -33,7 +34,7 @@ export class KnowledgeBaseStack extends Stack {
       }
     );
 
-    const docBucket = new s3.Bucket(this, 'DocBucket', {
+    this.docBucket = new s3.Bucket(this, 'DocBucket', {
       versioned: true,
       autoDeleteObjects: true,
       removalPolicy: RemovalPolicy.DESTROY,
@@ -45,7 +46,7 @@ export class KnowledgeBaseStack extends Stack {
     });
 
     new bedrock.S3DataSource(this, 'DataSource', {
-      bucket: docBucket,
+      bucket: this.docBucket,
       knowledgeBase: this.knowledgeBase,
       dataSourceName: 'docs',
       chunkingStrategy: bedrock.ChunkingStrategy.fixedSize({

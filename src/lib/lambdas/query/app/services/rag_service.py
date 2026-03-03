@@ -13,7 +13,7 @@ from app.models.openai_models import (
 )
 
 bedrock = boto3.client("bedrock-agent-runtime")
-KNOWLEDGE_BASE_ARN = os.environ.get("KNOWLEDGE_BASE_ARN", "")
+KNOWLEDGE_BASE_ID = os.environ.get("KNOWLEDGE_BASE_ID", "")
 
 
 def create_chat_completion(
@@ -67,7 +67,7 @@ def _query_knowledge_base(query: str):
         retrieveAndGenerateConfiguration={
             "type": "KNOWLEDGE_BASE",
             "knowledgeBaseConfiguration": {
-                "knowledgeBaseId": KNOWLEDGE_BASE_ARN,
+                "knowledgeBaseId": KNOWLEDGE_BASE_ID,
                 "modelArn": "arn:aws:bedrock:us-east-1::model/amazon.titan-20240229",
             },
         },
