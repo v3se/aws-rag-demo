@@ -9,7 +9,7 @@ from app.models.document_models import (
     DocumentUploadResponse,
 )
 
-s3 = boto3.client("s3")
+s3 = boto3.client("s3", region_name=os.environ.get("AWS_REGION", "eu-north-1"))
 BUCKET = os.environ.get("DOCUMENT_BUCKET", "")
 
 
