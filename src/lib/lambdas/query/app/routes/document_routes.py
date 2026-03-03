@@ -1,11 +1,12 @@
 from aws_lambda_powertools import Logger
 from aws_lambda_powertools.event_handler import APIGatewayRestResolver
-from models.document_models import (
+
+from app.models.document_models import (
     DocumentListResponse,
     DocumentUploadRequest,
     DocumentUploadResponse,
 )
-from services import document_service
+from app.services import document_service
 
 
 # TODO: replace with real auth helper

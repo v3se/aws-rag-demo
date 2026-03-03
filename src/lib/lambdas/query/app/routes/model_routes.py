@@ -2,8 +2,9 @@
 
 from aws_lambda_powertools import Logger
 from aws_lambda_powertools.event_handler import APIGatewayRestResolver
-from models.openai_models import ModelListResponse, ModelObject
-from utils.model_config import MODEL_LIST
+
+from app.models.openai_models import ModelListResponse, ModelObject
+from app.utils.model_config import MODEL_LIST
 
 
 def register_model_routes(app: APIGatewayRestResolver, logger: Logger):
