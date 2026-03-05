@@ -17,11 +17,14 @@ class DocumentUploadRequest(BaseModel):
 
 
 class DocumentUploadResponse(BaseModel):
-    """Response schema when returning a presigned URL for upload."""
+    """Response schema when returning a presigned POST for upload."""
 
     status: Literal["ok", "error"]
     upload_url: Optional[str] = Field(
-        None, description="The presigned URL the client can use to upload the file."
+        None, description="The presigned POST URL the client submits to."
+    )
+    upload_fields: Optional[dict] = Field(
+        None, description="Form fields the client must include in the multipart POST."
     )
     document_id: Optional[str] = Field(
         None,

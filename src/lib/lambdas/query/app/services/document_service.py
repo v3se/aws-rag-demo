@@ -2,13 +2,13 @@ import os
 import uuid
 
 import boto3
-from botocore.config import Config
 from app.models.document_models import (
     DocumentListResponse,
     DocumentMetadata,
     DocumentUploadRequest,
     DocumentUploadResponse,
 )
+from botocore.config import Config
 
 _region = os.environ.get("AWS_REGION", "eu-north-1")
 s3 = boto3.client(
@@ -23,19 +23,31 @@ BUCKET = os.environ.get("DOCUMENT_BUCKET", "")
 def create_presigned_upload_url(
     request: DocumentUploadRequest, owner_id: str
 ) -> DocumentUploadResponse:
-    """Generate an S3 presigned URL and return metadata to the client."""
+    """Generate an S3 presigned POST and return metadata to the client."""
 
     key = f"{owner_id}/{uuid.uuid4()}/{request.filename}"
-    params = {"Bucket": BUCKET, "Key": key}
-    if request.content_type:
-        params["ContentType"] = request.content_type
 
-    url = s3.generate_presigned_url(
-        ClientMethod="put_object", Params=params, ExpiresIn=900
+    # These are enforced server-side by S3 — the upload is rejected if violated.
+    # Consider:
+    #   - ["starts-with", "$Content-Type", "application/"]  — restrict MIME types
+    #   - ["eq", "$Content-Type", "application/pdf"]  — exact MIME type match
+    conditions = [
+        ["content-length-range", 1, 50 * 1024 * 1024],  # 1 byte to 50MB
+    ]
+
+    presigned = s3.generate_presigned_post(
+        Bucket=BUCKET,
+        Key=key,
+        Conditions=conditions,
+        ExpiresIn=30,
     )
 
-    # Optionally record metadata in a database here.
-    return DocumentUploadResponse(status="ok", upload_url=url, document_id=key)
+    return DocumentUploadResponse(
+        status="ok",
+        upload_url=presigned["url"],
+        upload_fields=presigned["fields"],
+        document_id=key,
+    )
 
 
 def list_documents(owner_id: str) -> DocumentListResponse:
