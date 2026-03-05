@@ -68,7 +68,7 @@ def _query_knowledge_base(query: str):
             "type": "KNOWLEDGE_BASE",
             "knowledgeBaseConfiguration": {
                 "knowledgeBaseId": KNOWLEDGE_BASE_ID,
-                "modelArn": "arn:aws:bedrock:us-east-1::model/amazon.titan-20240229",
+                "modelArn": "arn:aws:bedrock:eu-north-1::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0",
             },
         },
     )
