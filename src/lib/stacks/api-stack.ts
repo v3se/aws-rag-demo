@@ -1,7 +1,7 @@
 import path from 'path';
 import { PythonFunction } from '@aws-cdk/aws-lambda-python-alpha';
 import { bedrock } from '@cdklabs/generative-ai-cdk-constructs';
-import { DockerImage, Duration, Stack, aws_logs as logs } from 'aws-cdk-lib';
+import { DockerImage, Duration, Stack, CfnOutput, aws_logs as logs } from 'aws-cdk-lib';
 import { LambdaRestApi } from 'aws-cdk-lib/aws-apigateway';
 import {
   Runtime,
@@ -50,8 +50,10 @@ export class ApiStack extends Stack {
     props.document_bucket.grantReadWrite(queryHandlerLambda);
     props.model.grantInvoke(queryHandlerLambda);
 
-    new LambdaRestApi(this, 'QueryApi', {
+    const api = new LambdaRestApi(this, 'QueryApi', {
       handler: queryHandlerLambda,
     });
+
+    new CfnOutput(this, 'ApiUrl', { value: api.url });
   }
 }

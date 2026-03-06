@@ -2,6 +2,7 @@ import { bedrock, s3vectors } from '@cdklabs/generative-ai-cdk-constructs';
 import {
   Stack,
   Duration,
+  CfnOutput,
   aws_s3 as s3,
   aws_lambda as lambda,
   aws_iam as iam,
@@ -85,5 +86,9 @@ export class KnowledgeBaseStack extends Stack {
       s3.EventType.OBJECT_CREATED,
       new LambdaDestination(kbSyncFunction)
     );
+
+    new CfnOutput(this, 'KnowledgeBaseId', { value: this.knowledgeBase.knowledgeBaseId });
+    new CfnOutput(this, 'DataSourceId', { value: dataSource.dataSourceId });
+    new CfnOutput(this, 'DocumentBucket', { value: this.docBucket.bucketName });
   }
 }
