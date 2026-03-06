@@ -1,5 +1,6 @@
 import logging
 import os
+import uuid
 
 import boto3
 
@@ -18,10 +19,12 @@ def handler(event, context):
         logger.info(f"New s3 object uploaded: {key}, starting KB ingestion job")
         try:
             sequencer = record["s3"]["object"]["sequencer"]
+            # sequencer is too short for clientToken (min 33 chars); derive a stable UUID from it
+            client_token = str(uuid.uuid5(uuid.NAMESPACE_OID, sequencer))
             response = bedrock_client.start_ingestion_job(
                 knowledgeBaseId=KNOWLEDGE_BASE_ID,
                 dataSourceId=DATA_SOURCE_ID,
-                clientToken=sequencer,  # Use S3 event's sequencer for idempotency
+                clientToken=client_token,  # UUID derived from S3 sequencer for idempotency
                 description=f"Ingestion job for s3 object: {key}",
             )
 
