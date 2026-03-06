@@ -1,7 +1,8 @@
 # Makefile for CDK stack management
 # aws-rag-demo CDK application
 
-.PHONY: help destroy-env destroy-app destroy-all list-stacks list-cdk-stacks synth clean-cdk-assets
+.PHONY: help destroy-env destroy-app destroy-all list-stacks list-cdk-stacks synth clean-cdk-assets run-query test-sync
+KEY ?= anonymous/test-uuid/test.pdf
 
 # Configuration
 REGION ?= eu-north-1
@@ -29,6 +30,28 @@ help:
 	@echo "  make destroy-env ENV=dev"
 	@echo "  make destroy-env ENV=prod PROFILE=my-profile"
 	@echo "  make list-stacks PROFILE=my-profile"
+
+# Run query lambda locally via Docker + Lambda RIE
+# Requires .env.local — copy .env.local.example and fill in your values
+run-query:
+	docker build -t rag-query src/lib/lambdas/query/app
+	@echo "Query lambda running on http://localhost:9000"
+	@echo "Health check: curl -X POST http://localhost:9000/2015-03-31/functions/function/invocations -d '{\"httpMethod\":\"GET\",\"path\":\"/health\",\"headers\":{},\"requestContext\":{}}'"
+	docker run --rm -p 9000:8080 \
+		--env-file .env.local \
+		-v ~/.aws:/root/.aws:ro \
+		rag-query
+
+# Test kb-sync lambda locally by simulating an S3 upload event
+# Usage: make test-sync KEY=anonymous/uuid/myfile.pdf
+test-sync:
+	@echo "Simulating S3 upload event for key: $(KEY)"
+	set -a && source .env.local && set +a && \
+	python3 -c "\
+import sys; sys.path.insert(0, 'src/lib/lambdas/kb-sync'); \
+from handler import handler; \
+result = handler({'Records': [{'s3': {'object': {'key': '$(KEY)', 'sequencer': '0A1B2C3D4E5F678901'}}}]}, {}); \
+print(result)"
 
 # Build AWS CLI args based on options
 AWS_ARGS :=
