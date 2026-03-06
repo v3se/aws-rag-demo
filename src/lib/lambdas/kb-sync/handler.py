@@ -5,6 +5,7 @@ import uuid
 import boto3
 
 logger = logging.getLogger()
+logger.setLevel(logging.INFO)
 
 bedrock_client = boto3.client("bedrock-agent")
 KNOWLEDGE_BASE_ID = os.environ.get("KNOWLEDGE_BASE_ID")
