@@ -87,7 +87,9 @@ export class KnowledgeBaseStack extends Stack {
       new LambdaDestination(kbSyncFunction)
     );
 
-    new CfnOutput(this, 'KnowledgeBaseId', { value: this.knowledgeBase.knowledgeBaseId });
+    new CfnOutput(this, 'KnowledgeBaseId', {
+      value: this.knowledgeBase.knowledgeBaseId,
+    });
     new CfnOutput(this, 'DataSourceId', { value: dataSource.dataSourceId });
     new CfnOutput(this, 'DocumentBucket', { value: this.docBucket.bucketName });
   }

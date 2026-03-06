@@ -1,7 +1,13 @@
 import path from 'path';
 import { PythonFunction } from '@aws-cdk/aws-lambda-python-alpha';
 import { bedrock } from '@cdklabs/generative-ai-cdk-constructs';
-import { DockerImage, Duration, Stack, CfnOutput, aws_logs as logs } from 'aws-cdk-lib';
+import {
+  DockerImage,
+  Duration,
+  Stack,
+  CfnOutput,
+  aws_logs as logs,
+} from 'aws-cdk-lib';
 import { LambdaRestApi } from 'aws-cdk-lib/aws-apigateway';
 import {
   Runtime,
