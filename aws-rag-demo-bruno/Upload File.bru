@@ -18,8 +18,7 @@ body:multipart-form {
   x-amz-security-token: {{upload_field_x_amz_security_token}}
   policy: {{upload_field_policy}}
   x-amz-signature: {{upload_field_x_amz_signature}}
-  Content-Type: application/pdf
-  file: @file(/path/to/your/file.pdf)
+  file: @file(/home/vese/dev/aws-rag-demo/CLAUDE.md)
 }
 
 settings {
