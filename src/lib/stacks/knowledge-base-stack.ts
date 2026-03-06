@@ -1,5 +1,13 @@
 import { bedrock, s3vectors } from '@cdklabs/generative-ai-cdk-constructs';
-import { Stack, Duration, aws_s3 as s3, RemovalPolicy } from 'aws-cdk-lib';
+import {
+  Stack,
+  Duration,
+  aws_s3 as s3,
+  aws_lambda as lambda,
+  aws_iam as iam,
+  RemovalPolicy,
+} from 'aws-cdk-lib';
+import { LambdaDestination } from 'aws-cdk-lib/aws-s3-notifications';
 import { Construct } from 'constructs';
 import { CustomStackProps } from '../../config';
 
@@ -45,7 +53,7 @@ export class KnowledgeBaseStack extends Stack {
       ],
     });
 
-    new bedrock.S3DataSource(this, 'DataSource', {
+    const dataSource = new bedrock.S3DataSource(this, 'DataSource', {
       bucket: this.docBucket,
       knowledgeBase: this.knowledgeBase,
       dataSourceName: 'docs',
@@ -54,5 +62,28 @@ export class KnowledgeBaseStack extends Stack {
         overlapPercentage: 20,
       }),
     });
+
+    const kbSyncFunction = new lambda.Function(this, 'KbSyncFunction', {
+      runtime: lambda.Runtime.PYTHON_3_13,
+      code: lambda.Code.fromAsset('src/lib/lambdas/kb-sync'),
+      handler: 'handler.handler',
+      timeout: Duration.seconds(30),
+      environment: {
+        KNOWLEDGE_BASE_ID: this.knowledgeBase.knowledgeBaseId,
+        DATA_SOURCE_ID: dataSource.dataSourceId,
+      },
+    });
+
+    kbSyncFunction.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['bedrock:StartIngestionJob'],
+        resources: [this.knowledgeBase.knowledgeBaseArn],
+      })
+    );
+
+    this.docBucket.addEventNotification(
+      s3.EventType.OBJECT_CREATED,
+      new LambdaDestination(kbSyncFunction)
+    );
   }
 }
