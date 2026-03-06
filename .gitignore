@@ -57,4 +57,5 @@ junit.xml
 !/.vscode/extensions.json
 !/.vscode/settings.json
 .env.local
+env.json
 !/.projenrc.ts
