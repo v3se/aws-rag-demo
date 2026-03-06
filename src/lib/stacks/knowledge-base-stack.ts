@@ -19,7 +19,7 @@ export class KnowledgeBaseStack extends Stack {
   constructor(scope: Construct, id: string, props: CustomStackProps) {
     super(scope, id, props);
 
-    this.model = bedrock.BedrockFoundationModel.TITAN_EMBED_TEXT_V1;
+    this.model = bedrock.BedrockFoundationModel.TITAN_EMBED_TEXT_V2_1024;
 
     const vectorBucket = new s3vectors.VectorBucket(this, 'VectorBucket', {
       autoDeleteObjects: true,
