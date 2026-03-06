@@ -1,7 +1,7 @@
 # Makefile for CDK stack management
 # aws-rag-demo CDK application
 
-.PHONY: help destroy-env destroy-app destroy-all list-stacks list-cdk-stacks synth clean-cdk-assets run-query test-sync
+.PHONY: help destroy-env destroy-app destroy-all list-stacks list-cdk-stacks synth clean-cdk-assets local-api test-sync
 KEY ?= anonymous/test-uuid/test.pdf
 
 # Configuration
@@ -15,6 +15,10 @@ help:
 	@echo "  make list-stacks       - List deployed CloudFormation stacks"
 	@echo "  make list-cdk-stacks   - List stacks defined in CDK app"
 	@echo "  make synth             - Synthesize CDK stacks locally"
+	@echo ""
+	@echo "Local Development:"
+	@echo "  make local-api         - Run query lambda locally via SAM (http://localhost:8080)"
+	@echo "  make test-sync KEY=x   - Simulate S3 upload event for kb-sync lambda"
 	@echo ""
 	@echo "Destroy Commands:"
 	@echo "  make destroy-env ENV=dev   - Destroy stacks for a specific environment"
@@ -31,16 +35,14 @@ help:
 	@echo "  make destroy-env ENV=prod PROFILE=my-profile"
 	@echo "  make list-stacks PROFILE=my-profile"
 
-# Run query lambda locally via Docker + Lambda RIE
-# Requires .env.local — copy .env.local.example and fill in your values
-run-query:
-	docker build -t rag-query src/lib/lambdas/query/app
-	@echo "Query lambda running on http://localhost:9000"
-	@echo "Health check: curl -X POST http://localhost:9000/2015-03-31/functions/function/invocations -d '{\"httpMethod\":\"GET\",\"path\":\"/health\",\"headers\":{},\"requestContext\":{}}'"
-	docker run --rm -p 9000:8080 \
-		--env-file .env.local \
-		-v ~/.aws:/root/.aws:ro \
-		rag-query
+# Run query lambda locally via SAM — requires make synth first and env.json
+# Requires env.json — copy env.json.example and fill in your values
+local-api:
+	sam local start-api \
+		--template cdk.out/assembly-ApplicationDev/ApplicationDevApiStack344B9091.template.json \
+		--env-vars env.json \
+		--port 8080 \
+		$(AWS_ARGS)
 
 # Test kb-sync lambda locally by simulating an S3 upload event
 # Usage: make test-sync KEY=anonymous/uuid/myfile.pdf
