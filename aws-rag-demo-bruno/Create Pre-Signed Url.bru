@@ -1,0 +1,41 @@
+meta {
+  name: Create Pre-Signed Url
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{base_url}}/v1/documents
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "filename": "test.pdf",
+    "content_type": "application/pdf"
+  }
+}
+
+script:post-response {
+  const raw = res.getBody();
+  console.log("response type:", typeof raw);
+  console.log("response body:", JSON.stringify(raw));
+
+  const body = typeof raw === "string" ? JSON.parse(raw) : raw;
+  console.log("upload_url:", body.upload_url);
+  console.log("upload_fields:", JSON.stringify(body.upload_fields));
+
+  bru.setEnvVar("upload_url", body.upload_url);
+  bru.setEnvVar("document_id", body.document_id);
+
+  const fields = body.upload_fields || {};
+  Object.keys(fields).forEach(key => {
+    bru.setEnvVar("upload_field_" + key.replace(/-/g, '_'), fields[key]);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
