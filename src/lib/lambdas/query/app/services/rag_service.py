@@ -14,6 +14,7 @@ from app.models.openai_models import (
 
 bedrock = boto3.client("bedrock-agent-runtime")
 KNOWLEDGE_BASE_ID = os.environ.get("KNOWLEDGE_BASE_ID", "")
+MODEL_ARN = os.environ.get("MODEL_ARN", "")
 
 
 def create_chat_completion(
@@ -68,7 +69,7 @@ def _query_knowledge_base(query: str):
             "type": "KNOWLEDGE_BASE",
             "knowledgeBaseConfiguration": {
                 "knowledgeBaseId": KNOWLEDGE_BASE_ID,
-                "modelArn": "arn:aws:bedrock:eu-north-1::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0",
+                "modelArn": MODEL_ARN,
             },
         },
     )
@@ -79,12 +80,8 @@ def _get_citations(response) -> list[Citation]:
     """Parse the Bedrock response and convert it to our ChatCompletionResponse model."""
     citations: list[Citation] = []
     for citation in response.get("citations", []):
-        citations.append(
-            Citation(
-                text=citation["generatedResponsePart"]["textResponsePart"]["text"],
-                source=citation["generatedResponsePart"]["location"]["s3Location"][
-                    "uri"
-                ],
-            )
-        )
+        text = citation["generatedResponsePart"]["textResponsePart"]["text"]
+        for ref in citation.get("retrievedReferences", []):
+            source = ref.get("location", {}).get("s3Location", {}).get("uri", "")
+            citations.append(Citation(text=text, source=source))
     return citations

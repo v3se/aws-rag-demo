@@ -49,6 +49,7 @@ export class ApiStack extends Stack {
         POWERTOOLS_SERVICE_NAME: 'rag-query',
         KNOWLEDGE_BASE_ID: props.knowledgeBase.knowledgeBaseId,
         DOCUMENT_BUCKET: props.document_bucket.bucketName,
+        MODEL_ARN: `arn:aws:bedrock:${this.region}:${this.account}:inference-profile/eu.anthropic.claude-haiku-4-5-20251001-v1:0`,
       },
     });
 
