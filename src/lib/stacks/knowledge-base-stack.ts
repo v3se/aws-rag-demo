@@ -70,6 +70,9 @@ export class KnowledgeBaseStack extends Stack {
         maxTokens: 500,
         overlapPercentage: 20,
       }),
+      // RETAIN prevents Bedrock from trying to purge vectors on deletion,
+      // which fails when the vector store is being destroyed in the same stack.
+      dataDeletionPolicy: bedrock.DataDeletionPolicy.RETAIN,
     });
 
     const kbSyncFunction = new lambda.Function(this, 'KbSyncFunction', {
