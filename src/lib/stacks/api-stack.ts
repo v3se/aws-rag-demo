@@ -54,6 +54,8 @@ export class ApiStack extends Stack {
         // LWA: tell the adapter to use streaming mode
         AWS_LWA_INVOKE_MODE: 'RESPONSE_STREAM',
         AWS_LWA_PORT: '8080',
+        // Comma-separated list of allowed origins for CORS
+        CORS_ALLOW_ORIGINS: '*',
       },
     });
 
