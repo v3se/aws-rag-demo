@@ -93,6 +93,11 @@ project.vscode?.settings.addSettings({
   },
 });
 
-project.gitignore.addPatterns('.env.local', 'env.json');
+project.gitignore.addPatterns(
+  '.env.local',
+  'env.json',
+  '**/__pycache__',
+  '**/*.pyc'
+);
 
 project.synth();
