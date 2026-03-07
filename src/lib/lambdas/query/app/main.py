@@ -1,33 +1,17 @@
-from aws_lambda_powertools import Logger, Tracer
-from aws_lambda_powertools.event_handler import APIGatewayRestResolver
-from aws_lambda_powertools.utilities.typing import LambdaContext
+from fastapi import FastAPI
 
 from app.models.misc_models import HealthResponse
-from app.routes.chat_routes import register_chat_routes
-from app.routes.document_routes import register_document_routes
-from app.routes.model_routes import register_model_routes
+from app.routes.chat_routes import router as chat_router
+from app.routes.document_routes import router as document_router
+from app.routes.model_routes import router as model_router
 
-logger = Logger()
-tracer = Tracer()
+app = FastAPI(title="RAG Query API")
 
-app = APIGatewayRestResolver(enable_validation=True)
+app.include_router(chat_router)
+app.include_router(document_router)
+app.include_router(model_router)
 
 
-@app.get("/health")
+@app.get("/health", response_model=HealthResponse)
 def health_check() -> HealthResponse:
-    """Health check endpoint."""
-    logger.info("Health check requested")
     return HealthResponse(status="healthy")
-
-
-# Register route modules
-register_chat_routes(app, logger)
-register_document_routes(app, logger)
-register_model_routes(app, logger)
-
-
-@logger.inject_lambda_context
-@tracer.capture_lambda_handler
-def handler(event: dict, context: LambdaContext) -> dict:
-    """Lambda handler with Powertools integration."""
-    return app.resolve(event, context)

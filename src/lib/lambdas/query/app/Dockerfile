@@ -1,3 +1,4 @@
+FROM public.ecr.aws/awsguru/aws-lambda-adapter:0.8.4 AS lwa
 FROM ghcr.io/astral-sh/uv:0.9.28 AS uv
 
 # First, bundle the dependencies into the task root.
@@ -26,11 +27,14 @@ RUN --mount=from=uv,source=/uv,target=/bin/uv \
 
 FROM public.ecr.aws/lambda/python:3.13
 
+# Copy Lambda Web Adapter — intercepts invocations and proxies to uvicorn.
+COPY --from=lwa /lambda-adapter /opt/extensions/lambda-adapter
+
 # Copy the runtime dependencies from the builder stage.
 COPY --from=builder ${LAMBDA_TASK_ROOT} ${LAMBDA_TASK_ROOT}
 
 # Copy the application code.
 COPY . ${LAMBDA_TASK_ROOT}/app
 
-# Set the AWS Lambda handler.
-CMD ["app.main.handler"]
+# Start uvicorn. LWA routes Lambda invocations to port 8080.
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]

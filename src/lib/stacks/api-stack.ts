@@ -1,16 +1,17 @@
-import path from 'path';
-import { PythonFunction } from '@aws-cdk/aws-lambda-python-alpha';
 import { bedrock } from '@cdklabs/generative-ai-cdk-constructs';
 import {
-  DockerImage,
   Duration,
   Stack,
   CfnOutput,
   aws_logs as logs,
+  aws_iam as iam,
 } from 'aws-cdk-lib';
-import { LambdaRestApi } from 'aws-cdk-lib/aws-apigateway';
 import {
-  Runtime,
+  RestApi,
+  LambdaIntegration,
+  CfnMethod,
+} from 'aws-cdk-lib/aws-apigateway';
+import {
   Tracing,
   DockerImageFunction,
   DockerImageCode,
@@ -50,6 +51,9 @@ export class ApiStack extends Stack {
         KNOWLEDGE_BASE_ID: props.knowledgeBase.knowledgeBaseId,
         DOCUMENT_BUCKET: props.document_bucket.bucketName,
         MODEL_ARN: `arn:aws:bedrock:${this.region}:${this.account}:inference-profile/eu.anthropic.claude-haiku-4-5-20251001-v1:0`,
+        // LWA: tell the adapter to use streaming mode
+        AWS_LWA_INVOKE_MODE: 'RESPONSE_STREAM',
+        AWS_LWA_PORT: '8080',
       },
     });
 
@@ -57,9 +61,36 @@ export class ApiStack extends Stack {
     props.document_bucket.grantReadWrite(queryHandlerLambda);
     props.model.grantInvoke(queryHandlerLambda);
 
-    const api = new LambdaRestApi(this, 'QueryApi', {
-      handler: queryHandlerLambda,
+    // Grant API Gateway permission to invoke with response streaming
+    queryHandlerLambda.addPermission('ApiGatewayStreamInvoke', {
+      principal: new iam.ServicePrincipal('apigateway.amazonaws.com'),
+      action: 'lambda:InvokeFunction',
     });
+
+    const api = new RestApi(this, 'QueryApi');
+    const integration = new LambdaIntegration(queryHandlerLambda, {
+      proxy: true,
+    });
+
+    // Proxy all requests to the FastAPI app running in the container
+    const rootMethod = api.root.addMethod('ANY', integration);
+    const proxyResource = api.root.addProxy({
+      anyMethod: true,
+      defaultIntegration: integration,
+    });
+
+    // Configure streaming on both root and proxy methods via CDK escape hatch.
+    // API Gateway streaming requires a different invocation URI and responseTransferMode=STREAM.
+    const streamingUri = `arn:aws:apigateway:${this.region}:lambda:path/2021-11-15/functions/${queryHandlerLambda.functionArn}/response-streaming-invocations`;
+
+    for (const method of [rootMethod, proxyResource.anyMethod!]) {
+      const cfnMethod = method.node.defaultChild as CfnMethod;
+      cfnMethod.addPropertyOverride(
+        'Integration.ResponseTransferMode',
+        'STREAM'
+      );
+      cfnMethod.addPropertyOverride('Integration.Uri', streamingUri);
+    }
 
     new CfnOutput(this, 'ApiUrl', { value: api.url });
   }

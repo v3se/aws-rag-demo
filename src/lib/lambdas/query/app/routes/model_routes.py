@@ -1,26 +1,16 @@
-"""Model-related API routes."""
-
-from aws_lambda_powertools import Logger
-from aws_lambda_powertools.event_handler import APIGatewayRestResolver
+from fastapi import APIRouter
 
 from app.models.openai_models import ModelListResponse, ModelObject
 from app.utils.model_config import MODEL_LIST
 
+router = APIRouter()
 
-def register_model_routes(app: APIGatewayRestResolver, logger: Logger):
-    """Register all Model related routes.
 
-    Args:
-        app: The APIGatewayRestResolver instance
-        logger: The Lambda Powertools logger
-    """
+@router.get("/v1/models", response_model=ModelListResponse)
+def list_models() -> ModelListResponse:
+    return ModelListResponse(data=MODEL_LIST)
 
-    @app.get("/v1/models")
-    def create_model_list() -> ModelListResponse:
-        """Endpoint to return a list of available models."""
-        return ModelListResponse(data=MODEL_LIST)
 
-    @app.get("/v1/models/{model}")
-    def retrieve_model(model) -> ModelObject:
-        """Endpoint to return a specific model."""
-        return MODEL_LIST[model]
+@router.get("/v1/models/{model_id}", response_model=ModelObject)
+def retrieve_model(model_id: str) -> ModelObject:
+    return MODEL_LIST[model_id]

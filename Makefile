@@ -1,7 +1,7 @@
 # Makefile for CDK stack management
 # aws-rag-demo CDK application
 
-.PHONY: help destroy-env destroy-app destroy-all list-stacks list-cdk-stacks synth clean-cdk-assets local-api test-sync
+.PHONY: help destroy-env destroy-app destroy-all list-stacks list-cdk-stacks synth clean-cdk-assets local-api local-api-docker test-sync install-dev
 KEY ?= anonymous/test-uuid/test.pdf
 
 # Configuration
@@ -17,7 +17,9 @@ help:
 	@echo "  make synth             - Synthesize CDK stacks locally"
 	@echo ""
 	@echo "Local Development:"
-	@echo "  make local-api         - Run query lambda locally via SAM (http://localhost:8080)"
+	@echo "  make install-dev       - Install Python dev dependencies (SAM CLI etc.)"
+	@echo "  make local-api         - Run query lambda locally via uvicorn (http://localhost:8080)"
+	@echo "  make local-api-docker  - Run query lambda locally via Docker + LWA (http://localhost:8080)"
 	@echo "  make test-sync KEY=x   - Simulate S3 upload event for kb-sync lambda"
 	@echo ""
 	@echo "Destroy Commands:"
@@ -35,14 +37,39 @@ help:
 	@echo "  make destroy-env ENV=prod PROFILE=my-profile"
 	@echo "  make list-stacks PROFILE=my-profile"
 
-# Run query lambda locally via SAM — requires make synth first and env.json
-# Requires env.json — copy env.json.example and fill in your values
+# Install Python development dependencies (SAM CLI etc.)
+install-dev:
+	pipx install aws-sam-cli --python python3.13
+
+# Run query lambda locally via uvicorn — fast iteration, no Docker needed.
+# Requires env.json — copy env.json.example and fill in your values.
 local-api:
-	sam local start-api \
-		--template cdk.out/assembly-ApplicationDev/ApplicationDevApiStack344B9091.template.json \
-		--env-vars env.json \
-		--port 8080 \
-		$(AWS_ARGS)
+	@export $$(cat env.json | python3 -c "\
+import json,sys; d=json.load(sys.stdin); \
+[print(f'{k}={v}') for k,v in list(d.values())[0].items()]") && \
+	cd src/lib/lambdas/query/app && uv sync --dev --quiet && cd - > /dev/null && \
+	src/lib/lambdas/query/app/.venv/bin/python -m uvicorn app.main:app \
+		--host 0.0.0.0 --port 8080 --reload \
+		--reload-dir src/lib/lambdas/query/app \
+		--app-dir src/lib/lambdas/query
+
+# Run query lambda locally via Docker — mirrors the container environment.
+# Overrides the Lambda base image entrypoint to run uvicorn directly.
+local-api-docker:
+	DOCKER_HOST=unix://$(HOME)/.docker/desktop/docker.sock \
+	docker build -t queryhandler-local src/lib/lambdas/query/app
+	DOCKER_HOST=unix://$(HOME)/.docker/desktop/docker.sock \
+	docker run --rm -p 8080:8080 \
+		--entrypoint python \
+		-e PYTHONPATH=/var/task \
+		--env-file <(cat env.json | python3 -c "\
+import json,sys; d=json.load(sys.stdin); \
+[print(f'{k}={v}') for k,v in list(d.values())[0].items()]") \
+		-e AWS_ACCESS_KEY_ID=$${AWS_ACCESS_KEY_ID} \
+		-e AWS_SECRET_ACCESS_KEY=$${AWS_SECRET_ACCESS_KEY} \
+		-e AWS_SESSION_TOKEN=$${AWS_SESSION_TOKEN} \
+		queryhandler-local \
+		-m uvicorn app.main:app --host 0.0.0.0 --port 8080
 
 # Test kb-sync lambda locally by simulating an S3 upload event
 # Usage: make test-sync KEY=anonymous/uuid/myfile.pdf

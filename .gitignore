@@ -58,4 +58,6 @@ junit.xml
 !/.vscode/settings.json
 .env.local
 env.json
+**/__pycache__
+**/*.pyc
 !/.projenrc.ts

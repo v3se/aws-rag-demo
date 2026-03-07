@@ -1,21 +1,17 @@
-"""Chat-related API routes."""
-
-from aws_lambda_powertools import Logger
-from aws_lambda_powertools.event_handler import APIGatewayRestResolver
+from fastapi import APIRouter
+from fastapi.responses import StreamingResponse
 
 from app.models.openai_models import ChatCompletionRequest, ChatCompletionResponse
-from app.services.rag_service import create_chat_completion
+from app.services.rag_service import create_chat_completion, stream_chat_completion
+
+router = APIRouter()
 
 
-def register_chat_routes(app: APIGatewayRestResolver, logger: Logger):
-    """Register all chat related routes.
-
-    Args:
-        app: The APIGatewayRestResolver instance
-        logger: The Lambda Powertools logger
-    """
-
-    @app.post("/v1/chat/completions")
-    def create_completion(event: ChatCompletionRequest) -> ChatCompletionResponse:
-        """Endpoint to create a new chat completion."""
-        return create_chat_completion(logger, event)
+@router.post("/v1/chat/completions")
+def create_completion(event: ChatCompletionRequest) -> ChatCompletionResponse:
+    if event.stream:
+        return StreamingResponse(
+            stream_chat_completion(event),
+            media_type="text/event-stream",
+        )
+    return create_chat_completion(event)
