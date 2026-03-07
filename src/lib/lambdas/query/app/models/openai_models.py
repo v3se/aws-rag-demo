@@ -29,8 +29,9 @@ class Usage(BaseModel):
 
 
 class Citation(BaseModel):
-    text: str
-    source: str
+    filename: str
+    excerpt: str
+    s3_uri: str
 
 
 class ChatCompletionResponse(BaseModel):

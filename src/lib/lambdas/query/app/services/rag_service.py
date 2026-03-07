@@ -63,6 +63,9 @@ def stream_chat_completion(event: ChatCompletionRequest):
         },
     )
 
+    seen_uris: set[str] = set()
+    citations: list[dict] = []
+
     for chunk in response.get("stream", []):
         if "output" in chunk:
             text = chunk["output"].get("text", "")
@@ -71,6 +74,27 @@ def stream_chat_completion(event: ChatCompletionRequest):
                     "choices": [{"delta": {"content": text}, "index": 0, "finish_reason": None}]
                 }
                 yield f"data: {json.dumps(data)}\n\n"
+
+        if "citation" in chunk:
+            # The stream yields one citation event per cited passage.
+            # Refs appear at citation.citation.retrievedReferences or citation.retrievedReferences.
+            cit = chunk["citation"]
+            refs = (
+                cit.get("citation", {}).get("retrievedReferences")
+                or cit.get("retrievedReferences")
+                or []
+            )
+            for ref in refs:
+                uri = ref.get("location", {}).get("s3Location", {}).get("uri", "")
+                if not uri or uri in seen_uris:
+                    continue
+                seen_uris.add(uri)
+                excerpt = ref.get("content", {}).get("text", "")
+                filename = uri.rsplit("/", 1)[-1]
+                citations.append({"filename": filename, "excerpt": excerpt, "s3_uri": uri})
+
+    if citations:
+        yield f"data: {json.dumps({'type': 'citations', 'citations': citations})}\n\n"
 
     yield "data: [DONE]\n\n"
 
@@ -91,11 +115,16 @@ def _query_knowledge_base(query: str):
 
 
 def _get_citations(response) -> list[Citation]:
-    """Parse the Bedrock response and convert it to our ChatCompletionResponse model."""
+    """Parse the Bedrock response and convert it to Citation objects (non-streaming path)."""
+    seen_uris: set[str] = set()
     citations: list[Citation] = []
     for citation in response.get("citations", []):
-        text = citation["generatedResponsePart"]["textResponsePart"]["text"]
         for ref in citation.get("retrievedReferences", []):
-            source = ref.get("location", {}).get("s3Location", {}).get("uri", "")
-            citations.append(Citation(text=text, source=source))
+            uri = ref.get("location", {}).get("s3Location", {}).get("uri", "")
+            if not uri or uri in seen_uris:
+                continue
+            seen_uris.add(uri)
+            excerpt = ref.get("content", {}).get("text", "")
+            filename = uri.rsplit("/", 1)[-1]
+            citations.append(Citation(filename=filename, excerpt=excerpt, s3_uri=uri))
     return citations

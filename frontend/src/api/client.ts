@@ -1,9 +1,20 @@
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
 
+export interface Citation {
+  filename: string
+  excerpt: string
+  s3_uri: string
+}
+
 export interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
+  citations?: Citation[]
 }
+
+export type StreamEvent =
+  | { type: 'text'; content: string }
+  | { type: 'citations'; citations: Citation[] }
 
 export interface UploadUrlResponse {
   upload_url: string
@@ -29,8 +40,8 @@ export async function uploadFile(file: File, uploadUrl: string, fields: Record<s
   if (!res.ok) throw new Error(`Upload failed: ${res.statusText}`)
 }
 
-// Calls the chat endpoint with stream=true and yields text chunks as they arrive
-export async function* streamChat(messages: ChatMessage[]): AsyncGenerator<string> {
+// Calls the chat endpoint with stream=true and yields typed events (text chunks + final citations)
+export async function* streamChat(messages: ChatMessage[]): AsyncGenerator<StreamEvent> {
   const res = await fetch(`${API_URL}/v1/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -62,8 +73,12 @@ export async function* streamChat(messages: ChatMessage[]): AsyncGenerator<strin
       if (data === '[DONE]') return
       try {
         const parsed = JSON.parse(data)
-        const text = parsed.choices?.[0]?.delta?.content
-        if (text) yield text
+        if (parsed.type === 'citations') {
+          yield { type: 'citations', citations: parsed.citations }
+        } else {
+          const content = parsed.choices?.[0]?.delta?.content
+          if (content) yield { type: 'text', content }
+        }
       } catch {
         // ignore malformed chunks
       }
