@@ -1,7 +1,7 @@
 # Makefile for CDK stack management
 # aws-rag-demo CDK application
 
-.PHONY: help destroy-env destroy-app destroy-all list-stacks list-cdk-stacks synth clean-cdk-assets local-api local-api-docker test-sync install-dev
+.PHONY: help destroy-env destroy-app destroy-all list-stacks list-cdk-stacks synth clean-cdk-assets local-api local-api-docker local-frontend test-sync install-dev
 KEY ?= anonymous/test-uuid/test.pdf
 
 # Configuration
@@ -20,6 +20,7 @@ help:
 	@echo "  make install-dev       - Install Python dev dependencies (SAM CLI etc.)"
 	@echo "  make local-api         - Run query lambda locally via uvicorn (http://localhost:8080)"
 	@echo "  make local-api-docker  - Run query lambda locally via Docker + LWA (http://localhost:8080)"
+	@echo "  make local-frontend    - Run React frontend locally (http://localhost:5173)"
 	@echo "  make test-sync KEY=x   - Simulate S3 upload event for kb-sync lambda"
 	@echo ""
 	@echo "Destroy Commands:"
@@ -70,6 +71,10 @@ import json,sys; d=json.load(sys.stdin); \
 		-e AWS_SESSION_TOKEN=$${AWS_SESSION_TOKEN} \
 		queryhandler-local \
 		-m uvicorn app.main:app --host 0.0.0.0 --port 8080
+
+# Run React frontend locally — requires frontend/.env.local with VITE_API_URL
+local-frontend:
+	cd frontend && npm install && npm run dev
 
 # Test kb-sync lambda locally by simulating an S3 upload event
 # Usage: make test-sync KEY=anonymous/uuid/myfile.pdf
