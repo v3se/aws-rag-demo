@@ -4,6 +4,7 @@ export interface Citation {
   filename: string
   excerpt: string
   s3_uri: string
+  metadata?: Record<string, unknown>
 }
 
 export interface ChatMessage {
@@ -15,6 +16,15 @@ export interface ChatMessage {
 export type StreamEvent =
   | { type: 'text'; content: string }
   | { type: 'citations'; citations: Citation[] }
+  | { type: 'session_id'; session_id: string }
+
+export interface DocumentMetadata {
+  id: string
+  filename: string
+  s3_key: string
+  created_at: string
+  size_bytes: number | null
+}
 
 export interface UploadUrlResponse {
   upload_url: string
@@ -40,8 +50,25 @@ export async function uploadFile(file: File, uploadUrl: string, fields: Record<s
   if (!res.ok) throw new Error(`Upload failed: ${res.statusText}`)
 }
 
-// Calls the chat endpoint with stream=true and yields typed events (text chunks + final citations)
-export async function* streamChat(messages: ChatMessage[]): AsyncGenerator<StreamEvent> {
+export async function listDocuments(): Promise<DocumentMetadata[]> {
+  const res = await fetch(`${API_URL}/v1/documents`)
+  if (!res.ok) throw new Error(`Failed to list documents: ${res.statusText}`)
+  const data = await res.json()
+  return data.documents
+}
+
+export async function deleteDocument(s3Key: string): Promise<void> {
+  const res = await fetch(`${API_URL}/v1/documents/${encodeURIComponent(s3Key)}`, {
+    method: 'DELETE',
+  })
+  if (!res.ok) throw new Error(`Failed to delete document: ${res.statusText}`)
+}
+
+// Streams a chat completion, yielding typed events: text chunks, citations, and the Bedrock session ID
+export async function* streamChat(
+  messages: ChatMessage[],
+  sessionId?: string,
+): AsyncGenerator<StreamEvent> {
   const res = await fetch(`${API_URL}/v1/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -49,6 +76,7 @@ export async function* streamChat(messages: ChatMessage[]): AsyncGenerator<Strea
       model: 'anthropic.claude-haiku-4-5-20251001-v1:0',
       messages,
       stream: true,
+      ...(sessionId ? { session_id: sessionId } : {}),
     }),
   })
 
@@ -73,7 +101,9 @@ export async function* streamChat(messages: ChatMessage[]): AsyncGenerator<Strea
       if (data === '[DONE]') return
       try {
         const parsed = JSON.parse(data)
-        if (parsed.type === 'citations') {
+        if (parsed.type === 'session_id') {
+          yield { type: 'session_id', session_id: parsed.session_id }
+        } else if (parsed.type === 'citations') {
           yield { type: 'citations', citations: parsed.citations }
         } else {
           const content = parsed.choices?.[0]?.delta?.content

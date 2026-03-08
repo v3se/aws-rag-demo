@@ -1,6 +1,65 @@
 import { useRef, useState } from 'react'
 import { streamChat, type ChatMessage, type Citation } from '../api/client'
 
+export interface Session {
+  id: string           // client-generated UUID, used as the key in localStorage
+  bedrockSessionId?: string  // assigned by Bedrock on first message, reused for continuity
+  name: string         // auto-set from first user message
+  createdAt: number
+  messages: ChatMessage[]
+}
+
+interface Props {
+  session: Session
+  onSessionUpdate: (updated: Session) => void
+}
+
+const PAGE_NUMBER_KEYS = [
+  'x-amz-bedrock-kb-document-page-number',
+  'page_number',
+  'page',
+  'pageNumber',
+]
+
+function getPageNumber(metadata?: Record<string, unknown>): number | null {
+  if (!metadata) return null
+  for (const key of PAGE_NUMBER_KEYS) {
+    const val = metadata[key]
+    if (val != null) return Number(val)
+  }
+  return null
+}
+
+function CitationCard({ citation }: { citation: Citation }) {
+  const [expanded, setExpanded] = useState(false)
+  const pageNumber = getPageNumber(citation.metadata)
+
+  return (
+    <div className="px-3 py-2.5 bg-gray-900/40">
+      <p className="font-medium text-gray-300 mb-1 flex items-center gap-1.5">
+        <svg className="w-3 h-3 text-indigo-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+          <path fillRule="evenodd"
+            d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
+            clipRule="evenodd" />
+        </svg>
+        {citation.filename}
+        {pageNumber != null && (
+          <span className="ml-auto text-gray-500 font-normal">p. {pageNumber}</span>
+        )}
+      </p>
+      <p className={`text-gray-500 leading-relaxed ${expanded ? '' : 'line-clamp-3'}`}>
+        {citation.excerpt}
+      </p>
+      <button
+        onClick={() => setExpanded(e => !e)}
+        className="mt-1 text-indigo-400 hover:text-indigo-300 transition-colors"
+      >
+        {expanded ? 'See less' : 'See more'}
+      </button>
+    </div>
+  )
+}
+
 function SourcesPanel({ citations }: { citations: Citation[] }) {
   const [expanded, setExpanded] = useState(false)
 
@@ -28,17 +87,7 @@ function SourcesPanel({ citations }: { citations: Citation[] }) {
       {expanded && (
         <div className="divide-y divide-gray-700/50">
           {citations.map((c, i) => (
-            <div key={i} className="px-3 py-2.5 bg-gray-900/40">
-              <p className="font-medium text-gray-300 mb-1 flex items-center gap-1.5">
-                <svg className="w-3 h-3 text-indigo-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd"
-                    d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
-                    clipRule="evenodd" />
-                </svg>
-                {c.filename}
-              </p>
-              <p className="text-gray-500 leading-relaxed line-clamp-3">{c.excerpt}</p>
-            </div>
+            <CitationCard key={i} citation={c} />
           ))}
         </div>
       )}
@@ -46,44 +95,45 @@ function SourcesPanel({ citations }: { citations: Citation[] }) {
   )
 }
 
-export function ChatWindow() {
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+export function ChatWindow({ session, onSessionUpdate }: Props) {
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const messages = session.messages
 
   async function send() {
     if (!input.trim() || streaming) return
 
     const userMessage: ChatMessage = { role: 'user', content: input.trim() }
-    // Strip citations from history sent to API — they're UI-only metadata
     const history = [...messages, userMessage].map(({ role, content }) => ({ role, content }))
 
-    setMessages(prev => [...prev, userMessage, { role: 'assistant', content: '' }])
+    // Optimistically append user + empty assistant message
+    let current: Session = {
+      ...session,
+      name: session.name === 'New Chat' ? input.trim().slice(0, 40) : session.name,
+      messages: [...messages, userMessage, { role: 'assistant', content: '' }],
+    }
+    onSessionUpdate(current)
     setInput('')
     setStreaming(true)
 
     try {
-      for await (const event of streamChat(history)) {
-        if (event.type === 'text') {
-          setMessages(prev => {
-            const updated = [...prev]
-            updated[updated.length - 1] = {
-              ...updated[updated.length - 1],
-              content: updated[updated.length - 1].content + event.content,
-            }
-            return updated
-          })
+      for await (const event of streamChat(history, session.bedrockSessionId)) {
+        if (event.type === 'session_id') {
+          current = { ...current, bedrockSessionId: event.session_id }
+        } else if (event.type === 'text') {
+          const msgs = [...current.messages]
+          msgs[msgs.length - 1] = {
+            ...msgs[msgs.length - 1],
+            content: msgs[msgs.length - 1].content + event.content,
+          }
+          current = { ...current, messages: msgs }
         } else if (event.type === 'citations') {
-          setMessages(prev => {
-            const updated = [...prev]
-            updated[updated.length - 1] = {
-              ...updated[updated.length - 1],
-              citations: event.citations,
-            }
-            return updated
-          })
+          const msgs = [...current.messages]
+          msgs[msgs.length - 1] = { ...msgs[msgs.length - 1], citations: event.citations }
+          current = { ...current, messages: msgs }
         }
+        onSessionUpdate(current)
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
       }
     } finally {
