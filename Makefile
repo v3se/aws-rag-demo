@@ -1,11 +1,16 @@
 # Makefile for CDK stack management
 # aws-rag-demo CDK application
 
-.PHONY: help destroy-env destroy-app destroy-all list-stacks list-cdk-stacks synth clean-cdk-assets local-api local-api-docker local-frontend test-sync install-dev
+.PHONY: help destroy-env destroy-app destroy-all list-stacks list-cdk-stacks synth clean-cdk-assets local-api local-api-docker local-frontend test-sync install-dev sync-env
 KEY ?= anonymous/test-uuid/test.pdf
 
 # Configuration
 REGION ?= eu-north-1
+ENV ?= dev
+
+# Fetch latest CloudFormation outputs and update env.json
+sync-env:
+	@python3 scripts/sync_env.py --env $(ENV) --region $(REGION)
 
 # Default target
 help:
@@ -17,6 +22,7 @@ help:
 	@echo "  make synth             - Synthesize CDK stacks locally"
 	@echo ""
 	@echo "Local Development:"
+	@echo "  make sync-env          - Fetch latest AWS stack outputs and update env.json"
 	@echo "  make install-dev       - Install Python dev dependencies (SAM CLI etc.)"
 	@echo "  make local-api         - Run query lambda locally via uvicorn (http://localhost:8080)"
 	@echo "  make local-api-docker  - Run query lambda locally via Docker + LWA (http://localhost:8080)"
@@ -45,27 +51,17 @@ install-dev:
 # Run query lambda locally via uvicorn — fast iteration, no Docker needed.
 # Requires env.json — copy env.json.example and fill in your values.
 local-api:
-	@export $$(cat env.json | python3 -c "\
-import json,sys; d=json.load(sys.stdin); \
-[print(f'{k}={v}') for k,v in list(d.values())[0].items()]") && \
-	cd src/lib/lambdas/query/app && uv sync --dev --quiet && cd - > /dev/null && \
-	src/lib/lambdas/query/app/.venv/bin/python -m uvicorn app.main:app \
-		--host 0.0.0.0 --port 8080 --reload \
-		--reload-dir src/lib/lambdas/query/app \
-		--app-dir src/lib/lambdas/query
+	@cd src/lib/lambdas/query/app && uv sync --dev --quiet && cd - > /dev/null
+	@python3 scripts/run_local.py
 
 # Run query lambda locally via Docker — mirrors the container environment.
 # Overrides the Lambda base image entrypoint to run uvicorn directly.
 local-api-docker:
-	DOCKER_HOST=unix://$(HOME)/.docker/desktop/docker.sock \
 	docker build -t queryhandler-local src/lib/lambdas/query/app
-	DOCKER_HOST=unix://$(HOME)/.docker/desktop/docker.sock \
 	docker run --rm -p 8080:8080 \
 		--entrypoint python \
 		-e PYTHONPATH=/var/task \
-		--env-file <(cat env.json | python3 -c "\
-import json,sys; d=json.load(sys.stdin); \
-[print(f'{k}={v}') for k,v in list(d.values())[0].items()]") \
+		--env-file <(python3 -c "import json; d=json.load(open('env.json')); [print(f'{k}={v}') for k,v in list(d.values())[0].items()]") \
 		-e AWS_ACCESS_KEY_ID=$${AWS_ACCESS_KEY_ID} \
 		-e AWS_SECRET_ACCESS_KEY=$${AWS_SECRET_ACCESS_KEY} \
 		-e AWS_SESSION_TOKEN=$${AWS_SESSION_TOKEN} \
