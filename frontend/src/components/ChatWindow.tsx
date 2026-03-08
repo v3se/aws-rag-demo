@@ -3,7 +3,6 @@ import { streamChat, type ChatMessage, type Citation } from '../api/client'
 
 export interface Session {
   id: string
-  bedrockSessionId?: string
   name: string
   createdAt: number
   messages: ChatMessage[]
@@ -106,10 +105,8 @@ export function ChatWindow({ session, onSessionUpdate }: Props) {
     setStreaming(true)
 
     try {
-      for await (const event of streamChat(history, session.bedrockSessionId)) {
-        if (event.type === 'session_id') {
-          current = { ...current, bedrockSessionId: event.session_id }
-        } else if (event.type === 'text') {
+      for await (const event of streamChat(history)) {
+        if (event.type === 'text') {
           const msgs = [...current.messages]
           msgs[msgs.length - 1] = {
             ...msgs[msgs.length - 1],

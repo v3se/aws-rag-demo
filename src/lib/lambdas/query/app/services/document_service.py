@@ -82,8 +82,29 @@ def list_documents(owner_id: str) -> DocumentListResponse:
 
 
 def delete_document(document_id: str) -> dict:
+    """Permanently delete all versions of an object from a versioned bucket.
+
+    A plain delete_object() on a versioned bucket only inserts a delete marker,
+    leaving the object (and its versions) in place. Bedrock's KB sync may fail
+    when it encounters a delete marker instead of a permanently removed object.
+    Deleting all versions and markers ensures a clean removal.
+    """
     try:
-        s3.delete_object(Bucket=BUCKET, Key=document_id)
+        versions_resp = s3.list_object_versions(Bucket=BUCKET, Prefix=document_id)
+        objects_to_delete = [
+            {"Key": v["Key"], "VersionId": v["VersionId"]}
+            for v in versions_resp.get("Versions", [])
+            if v["Key"] == document_id
+        ] + [
+            {"Key": m["Key"], "VersionId": m["VersionId"]}
+            for m in versions_resp.get("DeleteMarkers", [])
+            if m["Key"] == document_id
+        ]
+        if objects_to_delete:
+            s3.delete_objects(Bucket=BUCKET, Delete={"Objects": objects_to_delete})
+        else:
+            # Fallback: bucket may not be versioned in a local/test environment
+            s3.delete_object(Bucket=BUCKET, Key=document_id)
     except Exception as e:
         logger.error(f"Error deleting document {document_id}: {str(e)}")
         raise

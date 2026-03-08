@@ -16,7 +16,6 @@ export interface ChatMessage {
 export type StreamEvent =
   | { type: 'text'; content: string }
   | { type: 'citations'; citations: Citation[] }
-  | { type: 'session_id'; session_id: string }
 
 export type KbSyncStatus =
   | 'STARTING'
@@ -87,10 +86,12 @@ export async function deleteDocument(s3Key: string): Promise<void> {
   if (!res.ok) throw new Error(`Failed to delete document: ${res.statusText}`)
 }
 
-// Streams a chat completion, yielding typed events: text chunks, citations, and the Bedrock session ID
+// Streams a chat completion, yielding typed events: text chunks and citations.
+// Conversation history is passed in `messages`; the backend folds the recent
+// turns into the retrieval query instead of relying on Bedrock session IDs
+// (which are incompatible with custom promptTemplates).
 export async function* streamChat(
   messages: ChatMessage[],
-  sessionId?: string,
 ): AsyncGenerator<StreamEvent> {
   const res = await fetch(`${API_URL}/v1/chat/completions`, {
     method: 'POST',
@@ -99,7 +100,6 @@ export async function* streamChat(
       model: 'anthropic.claude-haiku-4-5-20251001-v1:0',
       messages,
       stream: true,
-      ...(sessionId ? { session_id: sessionId } : {}),
     }),
   })
 
@@ -124,9 +124,7 @@ export async function* streamChat(
       if (data === '[DONE]') return
       try {
         const parsed = JSON.parse(data)
-        if (parsed.type === 'session_id') {
-          yield { type: 'session_id', session_id: parsed.session_id }
-        } else if (parsed.type === 'citations') {
+        if (parsed.type === 'citations') {
           yield { type: 'citations', citations: parsed.citations }
         } else {
           const content = parsed.choices?.[0]?.delta?.content
