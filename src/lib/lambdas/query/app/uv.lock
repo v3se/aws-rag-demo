@@ -94,6 +94,20 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/76/c2/933ecf99d0cc1ae1b463086d203b27a29ba05c1d1cdd8a3efb18bc1e8c98/boto3_stubs-1.42.63-py3-none-any.whl", hash = "sha256:132e9c57bfef5ea943745d6cdad16e62d4e82dca64f6ae9ddfba9789fcdc8378", size = 69913, upload-time = "2026-03-06T22:49:49.765Z" },
 ]
 
+[package.optional-dependencies]
+bedrock = [
+    { name = "mypy-boto3-bedrock" },
+]
+bedrock-agent = [
+    { name = "mypy-boto3-bedrock-agent" },
+]
+bedrock-agent-runtime = [
+    { name = "mypy-boto3-bedrock-agent-runtime" },
+]
+bedrock-runtime = [
+    { name = "mypy-boto3-bedrock-runtime" },
+]
+
 [[package]]
 name = "botocore"
 version = "1.42.40"
@@ -257,6 +271,42 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/d3/59/322338183ecda247fb5d1763a6cbe46eff7222eaeebafd9fa65d4bf5cb11/jmespath-1.1.0.tar.gz", hash = "sha256:472c87d80f36026ae83c6ddd0f1d05d4e510134ed462851fd5f754c8c3cbb88d", size = 27377, upload-time = "2026-01-22T16:35:26.279Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/14/2f/967ba146e6d58cf6a652da73885f52fc68001525b4197effc174321d70b4/jmespath-1.1.0-py3-none-any.whl", hash = "sha256:a5663118de4908c91729bea0acadca56526eb2698e83de10cd116ae0f4e97c64", size = 20419, upload-time = "2026-01-22T16:35:24.919Z" },
+]
+
+[[package]]
+name = "mypy-boto3-bedrock"
+version = "1.42.63"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/e3/ec/14dcc0851aac83369308e5cb79e3a69828a2c39b2d7e034f4da3c08276c7/mypy_boto3_bedrock-1.42.63.tar.gz", hash = "sha256:b9784c4dd8e701ccf6abef6ab216d5b8e8c5fc4509e46084d19380b506734d7c", size = 62793, upload-time = "2026-03-06T22:49:34.957Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/14/26/305a37d0575017b780da3ed8102b64a16299d10974e6713bd3e6de78fa87/mypy_boto3_bedrock-1.42.63-py3-none-any.whl", hash = "sha256:fc1dd4d6b7d661fb49daecaaffa87f8a8451aad4ed86a002abe87253b6c8abb3", size = 70806, upload-time = "2026-03-06T22:49:29.537Z" },
+]
+
+[[package]]
+name = "mypy-boto3-bedrock-agent"
+version = "1.42.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/48/d8/edc9169ea13b53d0cca12813ddf844360aa0320811fb21350ff28f56054b/mypy_boto3_bedrock_agent-1.42.3.tar.gz", hash = "sha256:ee8bba2437c80425c96b7e50191683774e35cee033083bb8722dcee8e004ac04", size = 53313, upload-time = "2025-12-04T20:56:27.439Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/34/9b/ed5afeefb3568d76e423223ae4a66172985c67f5da8c94654f7cf1946cc9/mypy_boto3_bedrock_agent-1.42.3-py3-none-any.whl", hash = "sha256:06d676e02a4afe84e1dc432df24e74383e85df70c968b3e5936cfdab29195d16", size = 60046, upload-time = "2025-12-04T20:56:24.311Z" },
+]
+
+[[package]]
+name = "mypy-boto3-bedrock-agent-runtime"
+version = "1.42.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/00/57/79dfb6f0c60d5eeebe503a243af42f1955c9274520361f849519e68c56b0/mypy_boto3_bedrock_agent_runtime-1.42.3.tar.gz", hash = "sha256:56d077c61c8bd77662ce668f6fa370fe6ccf1d584412ec293b017fa31c64086c", size = 42018, upload-time = "2025-12-04T20:56:36.705Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a3/32/0483a3109366ae161106627226ac6093904bd8e2d8530ecc4a5f5e9655a8/mypy_boto3_bedrock_agent_runtime-1.42.3-py3-none-any.whl", hash = "sha256:58e92ef72afef73cc763fca274577e962f647be881d354a7dc9450fa0a356d60", size = 50958, upload-time = "2025-12-04T20:56:28.273Z" },
+]
+
+[[package]]
+name = "mypy-boto3-bedrock-runtime"
+version = "1.42.42"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/46/bb/65dc1b2c5796a6ab5f60bdb57343bd6c3ecb82251c580eca415c8548333e/mypy_boto3_bedrock_runtime-1.42.42.tar.gz", hash = "sha256:3a4088218478b6fbbc26055c03c95bee4fc04624a801090b3cce3037e8275c8d", size = 29840, upload-time = "2026-02-04T20:53:05.999Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/00/43/7ea062f2228f47b5779dcfa14dab48d6e29f979b35d1a5102b0ba80b9c1b/mypy_boto3_bedrock_runtime-1.42.42-py3-none-any.whl", hash = "sha256:b2d16eae22607d0685f90796b3a0afc78c0b09d45872e00eafd634a31dd9358f", size = 36077, upload-time = "2026-02-04T20:53:01.768Z" },
 ]
 
 [[package]]
@@ -440,7 +490,7 @@ dev = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "boto3-stubs" },
+    { name = "boto3-stubs", extra = ["bedrock", "bedrock-agent", "bedrock-agent-runtime", "bedrock-runtime"] },
     { name = "botocore", extra = ["crt"] },
 ]
 
@@ -461,7 +511,7 @@ provides-extras = ["dev"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "boto3-stubs", specifier = ">=1.42.63" },
+    { name = "boto3-stubs", extras = ["bedrock", "bedrock-agent", "bedrock-agent-runtime", "bedrock-runtime"], specifier = ">=1.42.63" },
     { name = "botocore", extras = ["crt"], specifier = ">=1.42.40" },
 ]
 
