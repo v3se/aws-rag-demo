@@ -1,1 +1,16 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: 'Fira Code', ui-monospace, monospace;
+  --font-mono: 'Fira Code', ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    font-size: 16px;
+  }
+
+  body {
+    font-family: 'Fira Code', ui-monospace, monospace;
+  }
+}
