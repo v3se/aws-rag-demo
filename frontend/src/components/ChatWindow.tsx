@@ -37,7 +37,7 @@ function CitationCard({ citation }: { citation: Citation }) {
   return (
     <div className="px-3 py-2.5 bg-gray-900/40">
       <p className="font-medium text-gray-300 mb-1 flex items-center gap-1.5">
-        <svg className="w-3 h-3 text-indigo-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+        <svg className="w-3 h-3 text-orange-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
           <path fillRule="evenodd"
             d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
             clipRule="evenodd" />
@@ -52,7 +52,7 @@ function CitationCard({ citation }: { citation: Citation }) {
       </p>
       <button
         onClick={() => setExpanded(e => !e)}
-        className="mt-1 text-indigo-400 hover:text-indigo-300 transition-colors"
+        className="mt-1 text-orange-400 hover:text-orange-300 transition-colors"
       >
         {expanded ? 'See less' : 'See more'}
       </button>
@@ -155,7 +155,7 @@ export function ChatWindow({ session, onSessionUpdate }: Props) {
               <div
                 className={`px-4 py-2 rounded-2xl text-sm whitespace-pre-wrap ${
                   msg.role === 'user'
-                    ? 'bg-indigo-600 text-white max-w-prose'
+                    ? 'bg-orange-600 text-white max-w-prose'
                     : 'bg-gray-800 text-gray-100 w-full'
                 }`}
               >
@@ -175,7 +175,7 @@ export function ChatWindow({ session, onSessionUpdate }: Props) {
 
       <div className="p-4 border-t border-gray-800 flex gap-2">
         <input
-          className="flex-1 bg-gray-800 rounded-lg px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 placeholder-gray-500"
+          className="flex-1 bg-gray-800 rounded-lg px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-orange-500 placeholder-gray-500"
           placeholder="Ask a question about your documents..."
           value={input}
           onChange={e => setInput(e.target.value)}
@@ -185,7 +185,7 @@ export function ChatWindow({ session, onSessionUpdate }: Props) {
         <button
           onClick={send}
           disabled={streaming || !input.trim()}
-          className="px-4 py-2 text-sm rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="px-4 py-2 text-sm rounded-lg bg-orange-600 hover:bg-orange-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           Send
         </button>
