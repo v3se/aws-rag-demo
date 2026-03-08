@@ -3,7 +3,8 @@ from app.models.document_models import (
     DocumentUploadRequest,
     DocumentUploadResponse,
 )
-from app.services import document_service
+from app.services import document_service, kb_service
+from app.services.kb_service import KbStatusResponse
 from fastapi import APIRouter, Request
 
 router = APIRouter()
@@ -31,3 +32,8 @@ def list_documents(request: Request) -> DocumentListResponse:
 def delete_document(document_id: str, request: Request) -> dict:
     # In a real application, you'd check that the user owns the document before allowing deletion.
     return document_service.delete_document(document_id)
+
+
+@router.get("/v1/kb/status", response_model=KbStatusResponse)
+def get_kb_status() -> KbStatusResponse:
+    return kb_service.get_kb_status()
