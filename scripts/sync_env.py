@@ -41,6 +41,7 @@ def main():
     outputs = resp["Stacks"][0]["Outputs"]
     kb_id = get_output(outputs, "KnowledgeBaseId")
     doc_bucket = get_output(outputs, "DocumentBucket")
+    data_source_id = get_output(outputs, "DataSourceId")
     account = sts.get_caller_identity()["Account"]
     model_arn = (
         f"arn:aws:bedrock:{args.region}:{account}:"
@@ -52,6 +53,7 @@ def main():
     key = next(iter(env))  # first (and only) top-level key
 
     env[key]["KNOWLEDGE_BASE_ID"] = kb_id
+    env[key]["DATA_SOURCE_ID"] = data_source_id
     env[key]["DOCUMENT_BUCKET"] = doc_bucket
     env[key]["MODEL_ARN"] = model_arn
 

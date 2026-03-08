@@ -22,7 +22,7 @@ overrides = list(env_data.values())[0]
 env = {**os.environ, **overrides}
 
 # Validate critical vars up front so you get a clear error, not a 500
-for key in ("KNOWLEDGE_BASE_ID", "DOCUMENT_BUCKET", "MODEL_ARN"):
+for key in ("KNOWLEDGE_BASE_ID", "DATA_SOURCE_ID", "DOCUMENT_BUCKET", "MODEL_ARN"):
     if not env.get(key):
         print(f"ERROR: {key} is not set in env.json")
         sys.exit(1)
