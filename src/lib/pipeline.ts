@@ -25,6 +25,7 @@ class ApplicationStage extends Stage {
       knowledgeBase: kbStack.knowledgeBase,
       model: kbStack.model,
       document_bucket: kbStack.docBucket,
+      dataSourceId: kbStack.dataSourceId,
     });
   }
 }
