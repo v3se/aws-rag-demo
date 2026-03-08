@@ -66,6 +66,8 @@ def list_documents(owner_id: str) -> DocumentListResponse:
     result = s3.list_objects_v2(Bucket=BUCKET, Prefix=prefix)
     docs: list[DocumentMetadata] = []
     for obj in result.get("Contents", []):
+        if "Key" not in obj or "LastModified" not in obj:
+            continue
         docs.append(
             DocumentMetadata(
                 id=obj["Key"],
