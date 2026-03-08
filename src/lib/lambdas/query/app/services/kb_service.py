@@ -36,8 +36,25 @@ def get_kb_status() -> KbStatusResponse:
         return KbStatusResponse(status="NONE")
 
     job = jobs[0]
+    message = None
+
+    # For failed jobs, fetch the full details to get the failure reason
+    if job["status"] == "FAILED":
+        try:
+            detail = bedrock.get_ingestion_job(
+                knowledgeBaseId=KNOWLEDGE_BASE_ID,
+                dataSourceId=DATA_SOURCE_ID,
+                ingestionJobId=job["ingestionJobId"],
+            )
+            reasons = detail.get("ingestionJob", {}).get("failureReasons", [])
+            if reasons:
+                message = "; ".join(reasons)
+        except Exception as e:
+            logger.warning(f"Could not fetch ingestion job details: {e}")
+
     return KbStatusResponse(
         status=job["status"],
         started_at=job.get("startedAt"),
         updated_at=job.get("updatedAt"),
+        message=message,
     )

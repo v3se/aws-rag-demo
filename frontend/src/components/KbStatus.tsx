@@ -74,8 +74,10 @@ export function KbStatus({ syncTrigger }: Props) {
               ? 'Syncing KB...'
               : status?.status ?? 'Unknown'
 
+  const tooltip = status?.message ? `${label}: ${status.message}` : label
+
   return (
-    <div className="flex items-center gap-2 px-1 py-1 text-xs text-gray-500" title={label}>
+    <div className="flex items-center gap-2 px-1 py-1 text-xs text-gray-500" title={tooltip}>
       {isActive ? (
         <svg className="w-3 h-3 shrink-0 animate-spin text-orange-400" fill="none" viewBox="0 0 24 24">
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
