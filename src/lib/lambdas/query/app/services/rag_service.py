@@ -22,17 +22,21 @@ MODEL_ARN = os.environ.get("MODEL_ARN", "")
 
 # $search_results$ is required — Bedrock substitutes the retrieved passages there.
 # Override via PROMPT_TEMPLATE env var to customise without redeploying.
-DEFAULT_PROMPT_TEMPLATE = """\
-You are a helpful assistant. Answer the user's question conversationally and \
-concisely based on the documents below. If the documents contain a clear answer, \
-use it. If they only partly cover the question, answer what you can and say what \
-you don't know. If they contain nothing relevant, say so in one sentence — never \
-refuse or apologise excessively. Do not start your reply with phrases like \
-"Based on the search results".
+DEFAULT_PROMPT_TEMPLATE = """
+You are a helpful document assistant. Users upload files (PDF, PowerPoint, text)
+and ask questions about them. You answer based on the retrieved passages below.
 
-<documents>
+Rules:
+- If the passages contain a clear answer, give it directly and concisely.
+- If they partially cover the question, share what you found and note the gap.
+- If the passages are empty or unrelated, say in one short sentence that you
+  did not find relevant information in the uploaded documents, and suggest the
+  user ask about document content instead. Never say "I am unable to assist".
+- Never open with "Based on the search results" or similar filler phrases.
+- Be conversational and to the point.
+
+Retrieved passages:
 $search_results$
-</documents>
 """
 
 PROMPT_TEMPLATE = os.environ.get("PROMPT_TEMPLATE") or DEFAULT_PROMPT_TEMPLATE
