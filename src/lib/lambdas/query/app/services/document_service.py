@@ -1,3 +1,4 @@
+import logging
 import os
 import uuid
 
@@ -9,6 +10,9 @@ from app.models.document_models import (
     DocumentUploadResponse,
 )
 from botocore.config import Config
+
+logger = logging.getLogger()
+logger.setLevel(logging.INFO)
 
 _region = os.environ.get("AWS_REGION", "eu-north-1")
 s3 = boto3.client(
@@ -73,3 +77,12 @@ def list_documents(owner_id: str) -> DocumentListResponse:
             )
         )
     return DocumentListResponse(documents=docs)
+
+
+def delete_document(document_id: str) -> dict:
+    try:
+        s3.delete_object(Bucket=BUCKET, Key=document_id)
+    except Exception as e:
+        logger.error(f"Error deleting document {document_id}: {str(e)}")
+        raise
+    return {"status": "deleted"}
