@@ -87,7 +87,7 @@ export default function App() {
               </span>
               <button
                 onClick={createSession}
-                className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors"
+                className="text-xs text-orange-400 hover:text-orange-300 transition-colors"
                 title="New session"
               >
                 + New
@@ -99,7 +99,7 @@ export default function App() {
                 key={s.id}
                 className={`group flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-colors ${
                   s.id === activeId
-                    ? 'bg-indigo-600/30 text-gray-100'
+                    ? 'bg-orange-600/30 text-gray-100'
                     : 'hover:bg-gray-800 text-gray-400'
                 }`}
                 onClick={() => selectSession(s.id)}
