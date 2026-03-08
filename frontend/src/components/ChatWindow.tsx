@@ -2,9 +2,9 @@ import { useRef, useState } from 'react'
 import { streamChat, type ChatMessage, type Citation } from '../api/client'
 
 export interface Session {
-  id: string           // client-generated UUID, used as the key in localStorage
-  bedrockSessionId?: string  // assigned by Bedrock on first message, reused for continuity
-  name: string         // auto-set from first user message
+  id: string
+  bedrockSessionId?: string
+  name: string
   createdAt: number
   messages: ChatMessage[]
 }
@@ -35,26 +35,21 @@ function CitationCard({ citation }: { citation: Citation }) {
   const pageNumber = getPageNumber(citation.metadata)
 
   return (
-    <div className="px-3 py-2.5 bg-gray-900/40">
-      <p className="font-medium text-gray-300 mb-1 flex items-center gap-1.5">
-        <svg className="w-3 h-3 text-orange-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-          <path fillRule="evenodd"
-            d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
-            clipRule="evenodd" />
-        </svg>
-        {citation.filename}
+    <div className="py-2 border-t border-gray-800 first:border-t-0">
+      <div className="flex items-baseline gap-2 mb-1">
+        <span className="text-gray-300 text-xs">{citation.filename}</span>
         {pageNumber != null && (
-          <span className="ml-auto text-gray-500 font-normal">p. {pageNumber}</span>
+          <span className="text-gray-600 text-xs">p. {pageNumber}</span>
         )}
-      </p>
-      <p className={`text-gray-500 leading-relaxed ${expanded ? '' : 'line-clamp-3'}`}>
+      </div>
+      <p className={`text-gray-500 text-xs leading-relaxed ${expanded ? '' : 'line-clamp-3'}`}>
         {citation.excerpt}
       </p>
       <button
         onClick={() => setExpanded(e => !e)}
-        className="mt-1 text-orange-400 hover:text-orange-300 transition-colors"
+        className="mt-1 text-xs text-gray-600 hover:text-orange-400 transition-colors"
       >
-        {expanded ? 'See less' : 'See more'}
+        {expanded ? 'less' : 'more'}
       </button>
     </div>
   )
@@ -64,28 +59,22 @@ function SourcesPanel({ citations }: { citations: Citation[] }) {
   const [expanded, setExpanded] = useState(false)
 
   return (
-    <div className="mt-2 border border-gray-700 rounded-xl overflow-hidden text-xs">
+    <div className="mt-3 text-xs">
       <button
         onClick={() => setExpanded(e => !e)}
-        className="w-full flex items-center justify-between px-3 py-2 bg-gray-800/60 hover:bg-gray-700/60 transition-colors text-gray-400"
+        className="flex items-center gap-1.5 text-gray-600 hover:text-gray-400 transition-colors"
       >
-        <span className="flex items-center gap-1.5">
-          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-          </svg>
-          {citations.length} source{citations.length !== 1 ? 's' : ''}
-        </span>
         <svg
-          className={`w-3.5 h-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`}
+          className={`w-3 h-3 transition-transform ${expanded ? 'rotate-90' : ''}`}
           fill="none" stroke="currentColor" viewBox="0 0 24 24"
         >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
         </svg>
+        {citations.length} source{citations.length !== 1 ? 's' : ''}
       </button>
 
       {expanded && (
-        <div className="divide-y divide-gray-700/50">
+        <div className="mt-2 pl-3 border-l border-gray-800">
           {citations.map((c, i) => (
             <CitationCard key={i} citation={c} />
           ))}
@@ -107,7 +96,6 @@ export function ChatWindow({ session, onSessionUpdate }: Props) {
     const userMessage: ChatMessage = { role: 'user', content: input.trim() }
     const history = [...messages, userMessage].map(({ role, content }) => ({ role, content }))
 
-    // Optimistically append user + empty assistant message
     let current: Session = {
       ...session,
       name: session.name === 'New Chat' ? input.trim().slice(0, 40) : session.name,
@@ -143,40 +131,43 @@ export function ChatWindow({ session, onSessionUpdate }: Props) {
 
   return (
     <>
-      <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-4">
+      <div className="flex-1 overflow-y-auto px-6 py-6 flex flex-col gap-6">
         {messages.length === 0 && (
-          <p className="text-gray-500 text-sm text-center mt-8">
+          <p className="text-gray-600 text-sm mt-8">
             Upload a document and ask a question.
           </p>
         )}
         {messages.map((msg, i) => (
-          <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div className={`max-w-prose w-full ${msg.role === 'user' ? 'flex justify-end' : ''}`}>
-              <div
-                className={`px-4 py-2 rounded-2xl text-sm whitespace-pre-wrap ${
-                  msg.role === 'user'
-                    ? 'bg-orange-600 text-white max-w-prose'
-                    : 'bg-gray-800 text-gray-100 w-full'
-                }`}
-              >
+          <div key={i} className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
+            <span className="text-xs text-gray-700 mb-1">
+              {msg.role === 'user' ? 'you' : 'assistant'}
+            </span>
+            {msg.role === 'user' ? (
+              <p className="text-sm text-gray-200 border-l-2 border-orange-600 pl-3 max-w-prose whitespace-pre-wrap">
                 {msg.content}
-                {streaming && i === messages.length - 1 && msg.role === 'assistant' && (
-                  <span className="inline-block w-1.5 h-4 ml-0.5 bg-gray-400 animate-pulse align-middle" />
+              </p>
+            ) : (
+              <div className="w-full max-w-prose">
+                <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap">
+                  {msg.content}
+                  {streaming && i === messages.length - 1 && (
+                    <span className="inline-block w-1.5 h-3.5 ml-0.5 bg-gray-500 animate-pulse align-middle" />
+                  )}
+                </p>
+                {msg.citations && msg.citations.length > 0 && (
+                  <SourcesPanel citations={msg.citations} />
                 )}
               </div>
-              {msg.citations && msg.citations.length > 0 && (
-                <SourcesPanel citations={msg.citations} />
-              )}
-            </div>
+            )}
           </div>
         ))}
         <div ref={bottomRef} />
       </div>
 
-      <div className="p-4 border-t border-gray-800 flex gap-2">
+      <div className="px-6 py-4 border-t border-gray-800 flex gap-3">
         <input
-          className="flex-1 bg-gray-800 rounded-lg px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-orange-500 placeholder-gray-500"
-          placeholder="Ask a question about your documents..."
+          className="flex-1 bg-transparent border-b border-gray-700 focus:border-orange-600 px-0 py-1.5 text-sm outline-none placeholder-gray-700 transition-colors"
+          placeholder="ask something..."
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && !e.shiftKey && send()}
@@ -185,9 +176,9 @@ export function ChatWindow({ session, onSessionUpdate }: Props) {
         <button
           onClick={send}
           disabled={streaming || !input.trim()}
-          className="px-4 py-2 text-sm rounded-lg bg-orange-600 hover:bg-orange-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="text-sm text-gray-500 hover:text-orange-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
         >
-          Send
+          send
         </button>
       </div>
     </>

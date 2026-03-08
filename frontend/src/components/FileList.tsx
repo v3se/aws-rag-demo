@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { listDocuments, deleteDocument, type DocumentMetadata } from '../api/client'
 
 interface Props {
-  refreshTrigger: number  // increment this from outside to force a refresh
+  refreshTrigger: number
   onDeleteComplete?: () => void
 }
 
@@ -36,27 +36,20 @@ export function FileList({ refreshTrigger, onDeleteComplete }: Props) {
   if (files.length === 0 && !error) return null
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">
-        Uploaded Files
-      </h2>
-      {error && <p className="text-sm text-red-400">{error}</p>}
+    <div className="flex flex-col">
+      <span className="text-xs text-gray-600 mb-1">files</span>
+      {error && <p className="text-sm text-red-400 mb-1">{error}</p>}
       {files.map(file => (
         <div
           key={file.s3_key}
-          className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-gray-800/50 group"
+          className="group flex items-center gap-2 py-1.5 border-t border-gray-800 first:border-t-0"
         >
-          <svg className="w-4 h-4 text-orange-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-            <path fillRule="evenodd"
-              d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
-              clipRule="evenodd" />
-          </svg>
-          <span className="flex-1 text-sm text-gray-300 truncate" title={file.filename}>
+          <span className="flex-1 text-sm text-gray-400 truncate" title={file.filename}>
             {file.filename}
           </span>
 
           {deleting === file.s3_key ? (
-            <svg className="w-4 h-4 text-gray-500 animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+            <svg className="w-3.5 h-3.5 text-gray-600 animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
             </svg>
@@ -64,24 +57,24 @@ export function FileList({ refreshTrigger, onDeleteComplete }: Props) {
             <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={() => handleDelete(file)}
-                className="px-2 py-0.5 text-xs font-medium rounded bg-red-600 hover:bg-red-500 text-white transition-colors"
+                className="text-xs text-red-400 hover:text-red-300 transition-colors"
               >
-                Delete
+                delete
               </button>
               <button
                 onClick={() => setConfirmKey(null)}
-                className="px-2 py-0.5 text-xs font-medium rounded bg-gray-700 hover:bg-gray-600 text-gray-300 transition-colors"
+                className="text-xs text-gray-600 hover:text-gray-400 transition-colors"
               >
-                Cancel
+                cancel
               </button>
             </div>
           ) : (
             <button
               onClick={() => setConfirmKey(file.s3_key)}
-              className="opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-400 transition-all shrink-0"
+              className="opacity-0 group-hover:opacity-100 text-gray-700 hover:text-red-400 transition-all shrink-0"
               title="Delete file"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                   d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
               </svg>
