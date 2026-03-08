@@ -36,7 +36,6 @@ export default function App() {
   const [activeId, setActiveId] = useState<string>(() => sessions[0].id)
   const [fileRefresh, setFileRefresh] = useState(0)
 
-  // Keep localStorage in sync whenever sessions change
   useEffect(() => {
     saveSessions(sessions)
   }, [sessions])
@@ -72,46 +71,41 @@ export default function App() {
 
   return (
     <div className="flex flex-col h-screen bg-gray-950 text-gray-100">
-      <header className="px-6 py-4 border-b border-gray-800 flex items-center justify-between">
-        <h1 className="text-xl font-semibold">AWS RAG Demo</h1>
+      <header className="px-5 py-3 border-b border-gray-800 flex items-center gap-3">
+        <span className="text-orange-500 font-bold tracking-tight">RAG</span>
+        <span className="text-gray-600">/</span>
+        <span className="text-gray-400 text-sm">demo</span>
       </header>
 
       <main className="flex flex-1 overflow-hidden">
-        {/* Sidebar */}
-        <aside className="w-72 border-r border-gray-800 flex flex-col overflow-hidden">
+        <aside className="w-64 border-r border-gray-800 flex flex-col overflow-hidden">
           {/* Sessions */}
-          <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-2">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-                Sessions
-              </span>
+          <div className="flex-1 overflow-y-auto">
+            <div className="flex items-center justify-between px-4 pt-4 pb-2">
+              <span className="text-xs text-gray-600">chats</span>
               <button
                 onClick={createSession}
-                className="text-xs text-orange-400 hover:text-orange-300 transition-colors"
+                className="text-xs text-gray-500 hover:text-orange-400 transition-colors"
                 title="New session"
               >
-                + New
+                + new
               </button>
             </div>
 
             {sessions.map(s => (
               <div
                 key={s.id}
-                className={`group flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-colors ${
+                className={`group flex items-center gap-2 px-4 py-2 cursor-pointer border-l-2 transition-colors ${
                   s.id === activeId
-                    ? 'bg-orange-600/30 text-gray-100'
-                    : 'hover:bg-gray-800 text-gray-400'
+                    ? 'border-orange-500 text-gray-100'
+                    : 'border-transparent text-gray-500 hover:text-gray-300 hover:border-gray-700'
                 }`}
                 onClick={() => selectSession(s.id)}
               >
-                <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                    d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-4 4-1-4z" />
-                </svg>
-                <span className="flex-1 text-xs truncate">{s.name}</span>
+                <span className="flex-1 text-sm truncate">{s.name}</span>
                 <button
                   onClick={e => { e.stopPropagation(); deleteSession(s.id) }}
-                  className="opacity-0 group-hover:opacity-100 text-gray-600 hover:text-red-400 transition-all"
+                  className="opacity-0 group-hover:opacity-100 text-gray-700 hover:text-red-400 transition-all"
                   title="Delete session"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -122,8 +116,8 @@ export default function App() {
             ))}
           </div>
 
-          {/* Divider */}
-          <div className="border-t border-gray-800 p-4 flex flex-col gap-4">
+          {/* Bottom panel */}
+          <div className="border-t border-gray-800 p-4 flex flex-col gap-3">
             <KbStatus syncTrigger={fileRefresh} />
             <DocumentUpload onUploadComplete={() => setFileRefresh(n => n + 1)} />
             <FileList
@@ -133,7 +127,6 @@ export default function App() {
           </div>
         </aside>
 
-        {/* Chat area */}
         <section className="flex-1 flex flex-col overflow-hidden">
           <ChatWindow
             key={activeSession.id}
