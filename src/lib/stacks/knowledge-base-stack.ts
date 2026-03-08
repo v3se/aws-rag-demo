@@ -44,6 +44,11 @@ export class KnowledgeBaseStack extends Stack {
       }
     );
 
+    // The CDK construct grants read/write but not delete on the vector index.
+    // Bedrock needs DeleteVectors to clean up vectors when documents are removed
+    // from S3 during ingestion — without it the ingestion job fails with 403.
+    vectorIndex.grant(this.knowledgeBase.role, 's3vectors:DeleteVectors');
+
     this.docBucket = new s3.Bucket(this, 'DocBucket', {
       versioned: true,
       autoDeleteObjects: true,
