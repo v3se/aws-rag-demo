@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ChatWindow, type Session } from './components/ChatWindow'
 import { DocumentUpload } from './components/DocumentUpload'
 import { FileList } from './components/FileList'
+import { KbStatus } from './components/KbStatus'
 
 const STORAGE_KEY = 'rag-sessions'
 
@@ -123,8 +124,12 @@ export default function App() {
 
           {/* Divider */}
           <div className="border-t border-gray-800 p-4 flex flex-col gap-4">
+            <KbStatus syncTrigger={fileRefresh} />
             <DocumentUpload onUploadComplete={() => setFileRefresh(n => n + 1)} />
-            <FileList refreshTrigger={fileRefresh} />
+            <FileList
+              refreshTrigger={fileRefresh}
+              onDeleteComplete={() => setFileRefresh(n => n + 1)}
+            />
           </div>
         </aside>
 

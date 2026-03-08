@@ -3,9 +3,10 @@ import { listDocuments, deleteDocument, type DocumentMetadata } from '../api/cli
 
 interface Props {
   refreshTrigger: number  // increment this from outside to force a refresh
+  onDeleteComplete?: () => void
 }
 
-export function FileList({ refreshTrigger }: Props) {
+export function FileList({ refreshTrigger, onDeleteComplete }: Props) {
   const [files, setFiles] = useState<DocumentMetadata[]>([])
   const [deleting, setDeleting] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -23,6 +24,7 @@ export function FileList({ refreshTrigger }: Props) {
     try {
       await deleteDocument(file.s3_key)
       setFiles(prev => prev.filter(f => f.s3_key !== file.s3_key))
+      onDeleteComplete?.()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Delete failed')
     } finally {

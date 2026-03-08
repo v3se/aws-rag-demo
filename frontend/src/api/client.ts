@@ -18,6 +18,29 @@ export type StreamEvent =
   | { type: 'citations'; citations: Citation[] }
   | { type: 'session_id'; session_id: string }
 
+export type KbSyncStatus =
+  | 'STARTING'
+  | 'IN_PROGRESS'
+  | 'COMPLETE'
+  | 'FAILED'
+  | 'STOPPING'
+  | 'STOPPED'
+  | 'NONE'
+  | 'unknown'
+
+export interface KbStatusResponse {
+  status: KbSyncStatus
+  started_at?: string
+  updated_at?: string
+  message?: string
+}
+
+export async function getKbStatus(): Promise<KbStatusResponse> {
+  const res = await fetch(`${API_URL}/v1/kb/status`)
+  if (!res.ok) throw new Error(`Failed to get KB status: ${res.statusText}`)
+  return res.json()
+}
+
 export interface DocumentMetadata {
   id: string
   filename: string
