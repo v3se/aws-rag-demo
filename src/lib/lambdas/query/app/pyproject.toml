@@ -23,5 +23,6 @@ dev = [
 
 [dependency-groups]
 dev = [
+    "boto3-stubs>=1.42.63",
     "botocore[crt]>=1.42.40",
 ]
