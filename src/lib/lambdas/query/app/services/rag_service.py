@@ -105,8 +105,10 @@ def stream_chat_completion(event: ChatCompletionRequest):
                 seen_uris.add(uri)
                 excerpt = ref.get("content", {}).get("text", "")
                 filename = uri.rsplit("/", 1)[-1]
+                metadata = ref.get("metadata", {})
+                logger.debug(f"Citation metadata for {filename}: {metadata}")
                 citations.append(
-                    {"filename": filename, "excerpt": excerpt, "s3_uri": uri}
+                    {"filename": filename, "excerpt": excerpt, "s3_uri": uri, "metadata": metadata}
                 )
 
     if citations:
@@ -142,5 +144,6 @@ def _get_citations(response) -> list[Citation]:
             seen_uris.add(uri)
             excerpt = ref.get("content", {}).get("text", "")
             filename = uri.rsplit("/", 1)[-1]
-            citations.append(Citation(filename=filename, excerpt=excerpt, s3_uri=uri))
+            metadata = ref.get("metadata", {})
+            citations.append(Citation(filename=filename, excerpt=excerpt, s3_uri=uri, metadata=metadata))
     return citations
