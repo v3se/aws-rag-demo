@@ -98,6 +98,11 @@ export class KnowledgeBaseStack extends Stack {
       new LambdaDestination(kbSyncFunction)
     );
 
+    this.docBucket.addEventNotification(
+      s3.EventType.OBJECT_REMOVED,
+      new LambdaDestination(kbSyncFunction)
+    );
+
     new CfnOutput(this, 'KnowledgeBaseId', {
       value: this.knowledgeBase.knowledgeBaseId,
     });

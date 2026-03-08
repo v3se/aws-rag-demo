@@ -17,7 +17,7 @@ def handler(event, context):
 
     for record in event.get("Records", []):
         key = record.get("s3", {}).get("object", {}).get("key")
-        logger.info(f"New s3 object uploaded: {key}, starting KB ingestion job")
+        logger.info(f"S3 object {key} triggered KB sync. Record: {record}")
         try:
             sequencer = record["s3"]["object"]["sequencer"]
             # sequencer is too short for clientToken (min 33 chars); derive a stable UUID from it
