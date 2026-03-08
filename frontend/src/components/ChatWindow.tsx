@@ -47,7 +47,7 @@ function CitationCard({ citation }: { citation: Citation }) {
       </p>
       <button
         onClick={() => setExpanded(e => !e)}
-        className="mt-1 text-xs text-gray-600 hover:text-orange-400 transition-colors"
+        className="mt-1 text-xs text-gray-400 hover:text-orange-400 transition-colors"
       >
         {expanded ? 'less' : 'more'}
       </button>
@@ -62,7 +62,7 @@ function SourcesPanel({ citations }: { citations: Citation[] }) {
     <div className="mt-3 text-xs">
       <button
         onClick={() => setExpanded(e => !e)}
-        className="flex items-center gap-1.5 text-gray-600 hover:text-gray-400 transition-colors"
+        className="flex items-center gap-1.5 text-gray-400 hover:text-orange-400 transition-colors"
       >
         <svg
           className={`w-3 h-3 transition-transform ${expanded ? 'rotate-90' : ''}`}
