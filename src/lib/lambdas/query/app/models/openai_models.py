@@ -33,6 +33,7 @@ class Citation(BaseModel):
     filename: str
     excerpt: str
     s3_uri: str
+    metadata: Optional[dict] = None
 
 
 class ChatCompletionResponse(BaseModel):
