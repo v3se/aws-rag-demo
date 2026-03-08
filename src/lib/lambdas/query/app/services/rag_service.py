@@ -20,6 +20,34 @@ bedrock = boto3.client("bedrock-agent-runtime")
 KNOWLEDGE_BASE_ID = os.environ.get("KNOWLEDGE_BASE_ID", "")
 MODEL_ARN = os.environ.get("MODEL_ARN", "")
 
+# $search_results$ is required — Bedrock substitutes the retrieved passages there.
+# Override via PROMPT_TEMPLATE env var to customise without redeploying.
+DEFAULT_PROMPT_TEMPLATE = """\
+You are a helpful assistant. Answer the user's question conversationally and \
+concisely based on the documents below. If the documents contain a clear answer, \
+use it. If they only partly cover the question, answer what you can and say what \
+you don't know. If they contain nothing relevant, say so in one sentence — never \
+refuse or apologise excessively. Do not start your reply with phrases like \
+"Based on the search results".
+
+<documents>
+$search_results$
+</documents>
+"""
+
+PROMPT_TEMPLATE = os.environ.get("PROMPT_TEMPLATE") or DEFAULT_PROMPT_TEMPLATE
+
+KB_CONFIG_BASE = {
+    "knowledgeBaseId": KNOWLEDGE_BASE_ID,
+    "modelArn": MODEL_ARN,
+    "generationConfiguration": {
+        "promptTemplate": {"textPromptTemplate": PROMPT_TEMPLATE},
+    },
+    "retrievalConfiguration": {
+        "vectorSearchConfiguration": {"numberOfResults": 5},
+    },
+}
+
 
 def create_chat_completion(event: ChatCompletionRequest) -> ChatCompletionResponse:
     """Create a non-streaming chat completion using the RAG system."""
@@ -62,10 +90,7 @@ def stream_chat_completion(event: ChatCompletionRequest):
         input={"text": event.messages[-1].content},
         retrieveAndGenerateConfiguration={
             "type": "KNOWLEDGE_BASE",
-            "knowledgeBaseConfiguration": {
-                "knowledgeBaseId": KNOWLEDGE_BASE_ID,
-                "modelArn": MODEL_ARN,
-            },
+            "knowledgeBaseConfiguration": KB_CONFIG_BASE,
         },
         **extra_kwargs,  # type: ignore[arg-type]
     )
@@ -123,10 +148,7 @@ def _query_knowledge_base(query: str):
         input={"text": query},
         retrieveAndGenerateConfiguration={
             "type": "KNOWLEDGE_BASE",
-            "knowledgeBaseConfiguration": {
-                "knowledgeBaseId": KNOWLEDGE_BASE_ID,
-                "modelArn": MODEL_ARN,
-            },
+            "knowledgeBaseConfiguration": KB_CONFIG_BASE,
         },
     )
     return response
