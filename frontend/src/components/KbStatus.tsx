@@ -1,60 +1,78 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getKbStatus, type KbStatusResponse } from '../api/client'
 
 const ACTIVE_STATUSES = new Set(['STARTING', 'IN_PROGRESS', 'STOPPING'])
+const TERMINAL_STATUSES = new Set(['COMPLETE', 'FAILED', 'STOPPED'])
 const POLL_ACTIVE_MS = 3000
-const POLL_IDLE_MS = 10000
+// S3 event → Lambda → Bedrock takes a few seconds; delay the first poll after
+// a user action so we don't read the previous job's stale COMPLETE status.
+const TRIGGER_DELAY_MS = 3000
 
 interface Props {
-  syncTrigger: number  // increment to force an immediate poll (e.g. after upload/delete)
+  syncTrigger: number  // increment to signal upload/delete completed
 }
 
 export function KbStatus({ syncTrigger }: Props) {
   const [status, setStatus] = useState<KbStatusResponse | null>(null)
+  const [pending, setPending] = useState(false)
   const [error, setError] = useState(false)
+  const isInitialMount = useRef(true)
 
   useEffect(() => {
     let cancelled = false
     let timer: ReturnType<typeof setTimeout>
 
+    const isFirst = isInitialMount.current
+    isInitialMount.current = false
+
+    // On upload/delete: immediately show spinner while we wait for the
+    // ingestion job to appear in Bedrock before polling.
+    if (!isFirst) setPending(true)
+
     async function poll() {
       try {
         const s = await getKbStatus()
         if (cancelled) return
+        setPending(false)
         setStatus(s)
         setError(false)
-        const delay = ACTIVE_STATUSES.has(s.status) ? POLL_ACTIVE_MS : POLL_IDLE_MS
-        timer = setTimeout(poll, delay)
+        // Stop polling once the job reaches a terminal state — no point in
+        // continuing to hit the API when nothing is changing.
+        if (!TERMINAL_STATUSES.has(s.status)) {
+          timer = setTimeout(poll, POLL_ACTIVE_MS)
+        }
       } catch {
         if (!cancelled) {
+          setPending(false)
           setError(true)
-          timer = setTimeout(poll, POLL_IDLE_MS)
         }
       }
     }
 
-    poll()
+    timer = setTimeout(poll, isFirst ? 0 : TRIGGER_DELAY_MS)
     return () => {
       cancelled = true
       clearTimeout(timer)
     }
   }, [syncTrigger])
 
-  if (!status && !error) return null
+  if (!status && !pending && !error) return null
 
-  const isActive = status ? ACTIVE_STATUSES.has(status.status) : false
+  const isActive = pending || (status ? ACTIVE_STATUSES.has(status.status) : false)
 
-  const label = error
-    ? 'Status unavailable'
-    : status?.status === 'COMPLETE'
-      ? 'KB in sync'
-      : status?.status === 'FAILED'
-        ? 'Sync failed'
-        : status?.status === 'NONE'
-          ? 'Not yet synced'
-          : isActive
-            ? 'Syncing KB...'
-            : status?.status ?? 'Unknown'
+  const label = pending
+    ? 'Syncing KB...'
+    : error
+      ? 'Status unavailable'
+      : status?.status === 'COMPLETE'
+        ? 'KB in sync'
+        : status?.status === 'FAILED'
+          ? 'Sync failed'
+          : status?.status === 'NONE'
+            ? 'Not yet synced'
+            : isActive
+              ? 'Syncing KB...'
+              : status?.status ?? 'Unknown'
 
   return (
     <div className="flex items-center gap-2 px-1 py-1 text-xs text-gray-500" title={label}>
