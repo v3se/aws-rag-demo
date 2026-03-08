@@ -4,7 +4,6 @@ import time
 import uuid
 
 import boto3
-from aws_lambda_powertools import Logger
 from app.models.openai_models import (
     ChatCompletionRequest,
     ChatCompletionResponse,
@@ -13,6 +12,7 @@ from app.models.openai_models import (
     Citation,
     Usage,
 )
+from aws_lambda_powertools import Logger
 
 logger = Logger()
 
@@ -34,7 +34,9 @@ def create_chat_completion(event: ChatCompletionRequest) -> ChatCompletionRespon
 
     choice = Choice(
         index=0,
-        message=ChatMessage(role="assistant", content=kb_query_response["output"]["text"]),
+        message=ChatMessage(
+            role="assistant", content=kb_query_response["output"]["text"]
+        ),
         finish_reason="stop",
     )
 
@@ -52,6 +54,10 @@ def stream_chat_completion(event: ChatCompletionRequest):
     """Stream chat completion as SSE chunks using retrieve_and_generate_stream."""
     logger.info(f"Received streaming chat completion request: {event}")
 
+    extra_kwargs: dict[str, str] = {}
+    if event.session_id:
+        extra_kwargs["sessionId"] = event.session_id
+
     response = bedrock.retrieve_and_generate_stream(
         input={"text": event.messages[-1].content},
         retrieveAndGenerateConfiguration={
@@ -61,7 +67,13 @@ def stream_chat_completion(event: ChatCompletionRequest):
                 "modelArn": MODEL_ARN,
             },
         },
+        **extra_kwargs,  # type: ignore[arg-type]
     )
+
+    # Return Bedrock's assigned sessionId so the client can reuse it
+    bedrock_session_id = response.get("sessionId", "")
+    if bedrock_session_id:
+        yield f"data: {json.dumps({'type': 'session_id', 'session_id': bedrock_session_id})}\n\n"
 
     seen_uris: set[str] = set()
     citations: list[dict] = []
@@ -71,7 +83,9 @@ def stream_chat_completion(event: ChatCompletionRequest):
             text = chunk["output"].get("text", "")
             if text:
                 data = {
-                    "choices": [{"delta": {"content": text}, "index": 0, "finish_reason": None}]
+                    "choices": [
+                        {"delta": {"content": text}, "index": 0, "finish_reason": None}
+                    ]
                 }
                 yield f"data: {json.dumps(data)}\n\n"
 
@@ -91,7 +105,9 @@ def stream_chat_completion(event: ChatCompletionRequest):
                 seen_uris.add(uri)
                 excerpt = ref.get("content", {}).get("text", "")
                 filename = uri.rsplit("/", 1)[-1]
-                citations.append({"filename": filename, "excerpt": excerpt, "s3_uri": uri})
+                citations.append(
+                    {"filename": filename, "excerpt": excerpt, "s3_uri": uri}
+                )
 
     if citations:
         yield f"data: {json.dumps({'type': 'citations', 'citations': citations})}\n\n"

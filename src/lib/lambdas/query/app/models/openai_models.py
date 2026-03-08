@@ -14,6 +14,7 @@ class ChatCompletionRequest(BaseModel):
     temperature: Optional[float] = 0.7
     max_tokens: Optional[int] = None
     stream: Optional[bool] = False
+    session_id: Optional[str] = None
 
 
 class Choice(BaseModel):
@@ -43,6 +44,7 @@ class ChatCompletionResponse(BaseModel):
     choices: list[Choice]
     usage: Usage
     citations: Optional[list[Citation]] = None
+    session_id: Optional[str] = None
 
 
 class ModelObject(BaseModel):
