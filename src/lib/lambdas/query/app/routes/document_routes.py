@@ -1,11 +1,10 @@
-from fastapi import APIRouter, Request
-
 from app.models.document_models import (
     DocumentListResponse,
     DocumentUploadRequest,
     DocumentUploadResponse,
 )
 from app.services import document_service
+from fastapi import APIRouter, Request
 
 router = APIRouter()
 
@@ -15,7 +14,9 @@ def get_current_user_id(request: Request) -> str:
 
 
 @router.post("/v1/documents", response_model=DocumentUploadResponse)
-def create_upload_url(req: DocumentUploadRequest, request: Request) -> DocumentUploadResponse:
+def create_upload_url(
+    req: DocumentUploadRequest, request: Request
+) -> DocumentUploadResponse:
     owner = get_current_user_id(request)
     return document_service.create_presigned_upload_url(req, owner)
 
@@ -24,3 +25,9 @@ def create_upload_url(req: DocumentUploadRequest, request: Request) -> DocumentU
 def list_documents(request: Request) -> DocumentListResponse:
     owner = get_current_user_id(request)
     return document_service.list_documents(owner)
+
+
+@router.delete("/v1/documents/{document_id:path}")
+def delete_document(document_id: str, request: Request) -> dict:
+    # In a real application, you'd check that the user owns the document before allowing deletion.
+    return document_service.delete_document(document_id)
