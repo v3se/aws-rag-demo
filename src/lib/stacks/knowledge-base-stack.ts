@@ -16,6 +16,7 @@ export class KnowledgeBaseStack extends Stack {
   public readonly knowledgeBase: bedrock.VectorKnowledgeBase;
   public readonly model: bedrock.BedrockFoundationModel;
   public readonly docBucket: s3.Bucket;
+  public readonly dataSourceId: string;
   constructor(scope: Construct, id: string, props: CustomStackProps) {
     super(scope, id, props);
 
@@ -74,6 +75,8 @@ export class KnowledgeBaseStack extends Stack {
       // which fails when the vector store is being destroyed in the same stack.
       dataDeletionPolicy: bedrock.DataDeletionPolicy.RETAIN,
     });
+
+    this.dataSourceId = dataSource.dataSourceId;
 
     const kbSyncFunction = new lambda.Function(this, 'KbSyncFunction', {
       runtime: lambda.Runtime.PYTHON_3_13,

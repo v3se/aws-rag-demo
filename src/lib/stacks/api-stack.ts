@@ -30,6 +30,8 @@ export interface ApiStackProps extends CustomStackProps {
   readonly model: bedrock.BedrockFoundationModel;
   /** The S3 bucket where documents are stored */
   readonly document_bucket: Bucket;
+  /** The Bedrock data source ID (needed to list ingestion jobs) */
+  readonly dataSourceId: string;
 }
 
 export class ApiStack extends Stack {
@@ -49,6 +51,7 @@ export class ApiStack extends Stack {
       environment: {
         POWERTOOLS_SERVICE_NAME: 'rag-query',
         KNOWLEDGE_BASE_ID: props.knowledgeBase.knowledgeBaseId,
+        DATA_SOURCE_ID: props.dataSourceId,
         DOCUMENT_BUCKET: props.document_bucket.bucketName,
         MODEL_ARN: `arn:aws:bedrock:${this.region}:${this.account}:inference-profile/eu.anthropic.claude-haiku-4-5-20251001-v1:0`,
         // LWA: tell the adapter to use streaming mode
@@ -62,6 +65,11 @@ export class ApiStack extends Stack {
     props.knowledgeBase.grantRetrieve(queryHandlerLambda);
     props.document_bucket.grantReadWrite(queryHandlerLambda);
     props.model.grantInvoke(queryHandlerLambda);
+
+    queryHandlerLambda.addToRolePolicy(new iam.PolicyStatement({
+      actions: ['bedrock:ListIngestionJobs'],
+      resources: [props.knowledgeBase.knowledgeBaseArn],
+    }));
 
     // Grant API Gateway permission to invoke with response streaming
     queryHandlerLambda.addPermission('ApiGatewayStreamInvoke', {
