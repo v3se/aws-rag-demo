@@ -14,4 +14,9 @@
   body {
     font-family: 'Fira Code', ui-monospace, monospace;
   }
-}
+
+  /* Fix prose code block line spacing — typography plugin adds
+     extra margin/padding that breaks ASCII art and compact code */
+  .prose pre code {
+    line-height: 1.3;
+  }}
