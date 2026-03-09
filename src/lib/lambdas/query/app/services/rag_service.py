@@ -37,7 +37,7 @@ Rules:
 5. Never open with "Based on the search results" or similar filler."""
 
 
-def _retrieve(query: str) -> list[dict]:
+def _retrieve(query: str) -> list:
     """Query the KB vector store and return retrieved chunks."""
     response = bedrock_agent.retrieve(
         knowledgeBaseId=KNOWLEDGE_BASE_ID,
@@ -66,12 +66,17 @@ def _build_citations(results: list[dict]) -> list[dict]:
         excerpt = result.get("content", {}).get("text", "")
         filename = uri.rsplit("/", 1)[-1]
         citations.append(
-            {"filename": filename, "excerpt": excerpt, "s3_uri": uri, "metadata": metadata}
+            {
+                "filename": filename,
+                "excerpt": excerpt,
+                "s3_uri": uri,
+                "metadata": metadata,
+            }
         )
     return citations
 
 
-def _build_messages(event: ChatCompletionRequest, passages: str) -> list[dict]:
+def _build_messages(event: ChatCompletionRequest, passages: str) -> tuple:
     """Build the messages array for the Bedrock converse_stream call.
 
     Includes the system-provided context (retrieved passages) and the
@@ -100,9 +105,7 @@ def stream_chat_completion(event: ChatCompletionRequest):
     citations = _build_citations(results)
 
     # 3. Assemble passages text for the prompt
-    passages = "\n\n---\n\n".join(
-        r.get("content", {}).get("text", "") for r in results
-    )
+    passages = "\n\n---\n\n".join(r.get("content", {}).get("text", "") for r in results)
 
     # 4. Build messages and stream via converse_stream
     system_prompt, messages = _build_messages(event, passages)
@@ -139,13 +142,16 @@ def create_chat_completion(event: ChatCompletionRequest) -> ChatCompletionRespon
     results = _retrieve(query)
     citations_dicts = _build_citations(results)
     citations = [
-        Citation(filename=c["filename"], excerpt=c["excerpt"], s3_uri=c["s3_uri"], metadata=c["metadata"])
+        Citation(
+            filename=c["filename"],
+            excerpt=c["excerpt"],
+            s3_uri=c["s3_uri"],
+            metadata=c["metadata"],
+        )
         for c in citations_dicts
     ]
 
-    passages = "\n\n---\n\n".join(
-        r.get("content", {}).get("text", "") for r in results
-    )
+    passages = "\n\n---\n\n".join(r.get("content", {}).get("text", "") for r in results)
     system_prompt, messages = _build_messages(event, passages)
 
     response = bedrock_runtime.converse(
@@ -154,7 +160,10 @@ def create_chat_completion(event: ChatCompletionRequest) -> ChatCompletionRespon
         messages=messages,
     )
 
-    output_text = response["output"]["message"]["content"][0]["text"]
+    output = response.get("output", {})
+    msg = output.get("message", {})
+    content_blocks = msg.get("content", [])
+    output_text = content_blocks[0].get("text", "") if content_blocks else ""
 
     response_id = f"chatcmpl-{uuid.uuid4().hex[:12]}"
     created = int(time.time())
