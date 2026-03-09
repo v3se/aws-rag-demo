@@ -11,6 +11,7 @@ export function FileList({ refreshTrigger, onDeleteComplete }: Props) {
   const [confirmKey, setConfirmKey] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [expandedFile, setExpandedFile] = useState<string | null>(null)
 
   useEffect(() => {
     listDocuments()
@@ -44,7 +45,11 @@ export function FileList({ refreshTrigger, onDeleteComplete }: Props) {
           key={file.s3_key}
           className="group flex items-center gap-2 py-1.5 border-t border-gray-800 first:border-t-0"
         >
-          <span className="flex-1 text-sm text-gray-400 truncate" title={file.filename}>
+          <span
+            className={`flex-1 text-sm text-gray-400 cursor-pointer hover:text-gray-300 transition-colors ${expandedFile === file.s3_key ? 'break-all' : 'truncate'}`}
+            onClick={() => setExpandedFile(prev => prev === file.s3_key ? null : file.s3_key)}
+            title={expandedFile === file.s3_key ? undefined : file.filename}
+          >
             {file.filename}
           </span>
 

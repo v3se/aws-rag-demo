@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChatWindow, type Session } from './components/ChatWindow'
 import { DocumentUpload } from './components/DocumentUpload'
 import { FileList } from './components/FileList'
@@ -40,7 +40,24 @@ export default function App() {
     saveSessions(sessions)
   }, [sessions])
 
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editName, setEditName] = useState('')
+  const editRef = useRef<HTMLInputElement>(null)
+
   const activeSession = sessions.find(s => s.id === activeId) ?? sessions[0]
+
+  function startRename(s: Session) {
+    setEditingId(s.id)
+    setEditName(s.name)
+    setTimeout(() => editRef.current?.select(), 0)
+  }
+
+  function commitRename() {
+    if (editingId && editName.trim()) {
+      setSessions(prev => prev.map(s => s.id === editingId ? { ...s, name: editName.trim() } : s))
+    }
+    setEditingId(null)
+  }
 
   function createSession() {
     const s = newSession()
@@ -102,7 +119,27 @@ export default function App() {
                 }`}
                 onClick={() => selectSession(s.id)}
               >
-                <span className="flex-1 text-sm truncate">{s.name}</span>
+                {editingId === s.id ? (
+                  <input
+                    ref={editRef}
+                    className="flex-1 text-sm bg-gray-800 border border-gray-700 rounded px-1 py-0.5 outline-none focus:border-orange-500 min-w-0"
+                    value={editName}
+                    onChange={e => setEditName(e.target.value)}
+                    onBlur={commitRename}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') commitRename()
+                      if (e.key === 'Escape') setEditingId(null)
+                    }}
+                  />
+                ) : (
+                  <span
+                    className="flex-1 text-sm truncate"
+                    onDoubleClick={e => { e.stopPropagation(); startRename(s) }}
+                    title="Double-click to rename"
+                  >
+                    {s.name}
+                  </span>
+                )}
                 <button
                   onClick={e => { e.stopPropagation(); deleteSession(s.id) }}
                   className="opacity-0 group-hover:opacity-100 text-gray-700 hover:text-red-400 transition-all"
