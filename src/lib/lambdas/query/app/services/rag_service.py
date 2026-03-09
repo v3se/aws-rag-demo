@@ -16,63 +16,152 @@ from aws_lambda_powertools import Logger
 
 logger = Logger()
 
-bedrock = boto3.client("bedrock-agent-runtime")
+bedrock_agent = boto3.client("bedrock-agent-runtime")
+bedrock_runtime = boto3.client("bedrock-runtime")
 KNOWLEDGE_BASE_ID = os.environ.get("KNOWLEDGE_BASE_ID", "")
 MODEL_ARN = os.environ.get("MODEL_ARN", "")
+NUM_RESULTS = 5
 
-# $search_results$ is required — Bedrock substitutes the retrieved passages there.
-# Override via PROMPT_TEMPLATE env var to customise without redeploying.
-DEFAULT_PROMPT_TEMPLATE = """
-You are a helpful document assistant. Users upload files and ask questions about them.
+SYSTEM_PROMPT = """You are a helpful document assistant. Users upload files and ask questions about them.
 
-ABSOLUTE RULES — never break these:
-1. You must ALWAYS respond in plain, friendly prose. Never refuse. Never say
+Rules:
+1. Always respond in plain, friendly prose. Never refuse. Never say
    anything like "I am unable to assist", "I cannot help", or "I'm sorry, I
    can't". Those phrases are forbidden.
-2. If $search_results$ is empty or unrelated to the question, reply with one
+2. If the retrieved passages are empty or unrelated to the question, reply with one
    short sentence saying you didn't find relevant content in the uploaded
    documents and invite the user to ask about something they uploaded.
-3. If $search_results$ contains a clear answer, give it directly and concisely.
-4. If $search_results$ partially covers the question, share what you found and
+3. If the retrieved passages contain a clear answer, give it directly and concisely.
+4. If the retrieved passages partially cover the question, share what you found and
    note what's missing.
-5. Never open with "Based on the search results" or similar filler.
+5. Never open with "Based on the search results" or similar filler."""
 
-Retrieved passages:
-$search_results$
 
-$output_format_instructions$
-"""
+def _retrieve(query: str) -> list[dict]:
+    """Query the KB vector store and return retrieved chunks."""
+    response = bedrock_agent.retrieve(
+        knowledgeBaseId=KNOWLEDGE_BASE_ID,
+        retrievalQuery={"text": query},
+        retrievalConfiguration={
+            "vectorSearchConfiguration": {"numberOfResults": NUM_RESULTS}
+        },
+    )
+    return response.get("retrievalResults", [])
 
-PROMPT_TEMPLATE = os.environ.get("PROMPT_TEMPLATE") or DEFAULT_PROMPT_TEMPLATE
 
-KB_CONFIG_BASE = {
-    "knowledgeBaseId": KNOWLEDGE_BASE_ID,
-    "modelArn": MODEL_ARN,
-    "generationConfiguration": {
-        "promptTemplate": {"textPromptTemplate": PROMPT_TEMPLATE},
-    },
-    "retrievalConfiguration": {
-        "vectorSearchConfiguration": {"numberOfResults": 5},
-    },
-}
+def _build_citations(results: list[dict]) -> list[dict]:
+    """Deduplicate retrieved chunks by document + page into citation dicts."""
+    seen: set[str] = set()
+    citations: list[dict] = []
+    for result in results:
+        uri = result.get("location", {}).get("s3Location", {}).get("uri", "")
+        if not uri:
+            continue
+        metadata = result.get("metadata", {})
+        page = metadata.get("x-amz-bedrock-kb-document-page-number")
+        dedup_key = f"{uri}:{page}" if page is not None else uri
+        if dedup_key in seen:
+            continue
+        seen.add(dedup_key)
+        excerpt = result.get("content", {}).get("text", "")
+        filename = uri.rsplit("/", 1)[-1]
+        citations.append(
+            {"filename": filename, "excerpt": excerpt, "s3_uri": uri, "metadata": metadata}
+        )
+    return citations
+
+
+def _build_messages(event: ChatCompletionRequest, passages: str) -> list[dict]:
+    """Build the messages array for the Bedrock converse_stream call.
+
+    Includes the system-provided context (retrieved passages) and the
+    conversation history from the client.
+    """
+    system_with_context = SYSTEM_PROMPT
+    if passages:
+        system_with_context += f"\n\nRetrieved passages:\n{passages}"
+
+    messages = []
+    for msg in event.messages:
+        messages.append({"role": msg.role, "content": [{"text": msg.content}]})
+    return system_with_context, messages
+
+
+def stream_chat_completion(event: ChatCompletionRequest):
+    """Retrieve from KB, then stream LLM response via converse_stream."""
+    logger.info("Streaming chat completion request")
+
+    # 1. Retrieve relevant chunks from the knowledge base
+    query = event.messages[-1].content
+    results = _retrieve(query)
+    logger.info(f"Retrieved {len(results)} chunks from KB")
+
+    # 2. Build citations from retrieved chunks (deduplicated)
+    citations = _build_citations(results)
+
+    # 3. Assemble passages text for the prompt
+    passages = "\n\n---\n\n".join(
+        r.get("content", {}).get("text", "") for r in results
+    )
+
+    # 4. Build messages and stream via converse_stream
+    system_prompt, messages = _build_messages(event, passages)
+
+    response = bedrock_runtime.converse_stream(
+        modelId=MODEL_ARN,
+        system=[{"text": system_prompt}],
+        messages=messages,
+    )
+
+    for chunk in response.get("stream", []):
+        if "contentBlockDelta" in chunk:
+            text = chunk["contentBlockDelta"].get("delta", {}).get("text", "")
+            if text:
+                data = {
+                    "choices": [
+                        {"delta": {"content": text}, "index": 0, "finish_reason": None}
+                    ]
+                }
+                yield f"data: {json.dumps(data)}\n\n"
+
+    # 5. Send citations after the text stream completes
+    if citations:
+        yield f"data: {json.dumps({'type': 'citations', 'citations': citations})}\n\n"
+
+    yield "data: [DONE]\n\n"
 
 
 def create_chat_completion(event: ChatCompletionRequest) -> ChatCompletionResponse:
     """Create a non-streaming chat completion using the RAG system."""
     logger.info(f"Received chat completion request: {event}")
 
-    kb_query_response = _query_knowledge_base(event.messages[-1].content)
-    logger.info(f"Knowledge base response: {kb_query_response}")
-    citations = _get_citations(kb_query_response)
+    query = event.messages[-1].content
+    results = _retrieve(query)
+    citations_dicts = _build_citations(results)
+    citations = [
+        Citation(filename=c["filename"], excerpt=c["excerpt"], s3_uri=c["s3_uri"], metadata=c["metadata"])
+        for c in citations_dicts
+    ]
+
+    passages = "\n\n---\n\n".join(
+        r.get("content", {}).get("text", "") for r in results
+    )
+    system_prompt, messages = _build_messages(event, passages)
+
+    response = bedrock_runtime.converse(
+        modelId=MODEL_ARN,
+        system=[{"text": system_prompt}],
+        messages=messages,
+    )
+
+    output_text = response["output"]["message"]["content"][0]["text"]
 
     response_id = f"chatcmpl-{uuid.uuid4().hex[:12]}"
     created = int(time.time())
 
     choice = Choice(
         index=0,
-        message=ChatMessage(
-            role="assistant", content=kb_query_response["output"]["text"]
-        ),
+        message=ChatMessage(role="assistant", content=output_text),
         finish_reason="stop",
     )
 
@@ -84,111 +173,3 @@ def create_chat_completion(event: ChatCompletionRequest) -> ChatCompletionRespon
         usage=Usage(prompt_tokens=0, completion_tokens=0, total_tokens=0),
         citations=citations,
     )
-
-
-def _build_query(messages: list) -> str:
-    """Build the retrieval query from the message history.
-
-    Bedrock sessions are incompatible with custom promptTemplates — passing a
-    sessionId alongside retrieveAndGenerateConfiguration causes a
-    ValidationException, and passing the config without sessionId works but
-    loses conversation context. Instead, we fold the recent conversation history
-    directly into the query text so the KB retrieval and the model both have
-    full context without relying on server-side sessions.
-    """
-    if len(messages) <= 1:
-        return messages[-1].content
-
-    # Encode the last few turns as plain text preceding the current question.
-    # We cap at 6 prior messages to avoid inflating the retrieval query too much.
-    prior = messages[:-1][-6:]
-    lines = []
-    for msg in prior:
-        role = "User" if msg.role == "user" else "Assistant"
-        lines.append(f"{role}: {msg.content}")
-    history = "\n".join(lines)
-    return f"{history}\nUser: {messages[-1].content}"
-
-
-def stream_chat_completion(event: ChatCompletionRequest):
-    """Stream chat completion as SSE chunks using retrieve_and_generate_stream."""
-    logger.info(f"Received streaming chat completion request: {event}")
-
-    query = _build_query(event.messages)
-    response = bedrock.retrieve_and_generate_stream(
-        input={"text": query},
-        retrieveAndGenerateConfiguration={
-            "type": "KNOWLEDGE_BASE",
-            "knowledgeBaseConfiguration": KB_CONFIG_BASE,
-        },
-    )
-
-    seen_uris: set[str] = set()
-    citations: list[dict] = []
-
-    for chunk in response.get("stream", []):
-        if "output" in chunk:
-            text = chunk["output"].get("text", "")
-            if text:
-                data = {
-                    "choices": [
-                        {"delta": {"content": text}, "index": 0, "finish_reason": None}
-                    ]
-                }
-                yield f"data: {json.dumps(data)}\n\n"
-
-        if "citation" in chunk:
-            # The stream yields one citation event per cited passage.
-            # Refs appear at citation.citation.retrievedReferences or citation.retrievedReferences.
-            cit = chunk["citation"]
-            refs = (
-                cit.get("citation", {}).get("retrievedReferences")
-                or cit.get("retrievedReferences")
-                or []
-            )
-            for ref in refs:
-                uri = ref.get("location", {}).get("s3Location", {}).get("uri", "")
-                if not uri or uri in seen_uris:
-                    continue
-                seen_uris.add(uri)
-                excerpt = ref.get("content", {}).get("text", "")
-                filename = uri.rsplit("/", 1)[-1]
-                metadata = ref.get("metadata", {})
-                logger.debug(f"Citation metadata for {filename}: {metadata}")
-                citations.append(
-                    {"filename": filename, "excerpt": excerpt, "s3_uri": uri, "metadata": metadata}
-                )
-
-    if citations:
-        yield f"data: {json.dumps({'type': 'citations', 'citations': citations})}\n\n"
-
-    yield "data: [DONE]\n\n"
-
-
-def _query_knowledge_base(query: str):
-    """Query the Bedrock knowledge base and return relevant documents."""
-    response = bedrock.retrieve_and_generate(
-        input={"text": query},
-        retrieveAndGenerateConfiguration={
-            "type": "KNOWLEDGE_BASE",
-            "knowledgeBaseConfiguration": KB_CONFIG_BASE,
-        },
-    )
-    return response
-
-
-def _get_citations(response) -> list[Citation]:
-    """Parse the Bedrock response and convert it to Citation objects (non-streaming path)."""
-    seen_uris: set[str] = set()
-    citations: list[Citation] = []
-    for citation in response.get("citations", []):
-        for ref in citation.get("retrievedReferences", []):
-            uri = ref.get("location", {}).get("s3Location", {}).get("uri", "")
-            if not uri or uri in seen_uris:
-                continue
-            seen_uris.add(uri)
-            excerpt = ref.get("content", {}).get("text", "")
-            filename = uri.rsplit("/", 1)[-1]
-            metadata = ref.get("metadata", {})
-            citations.append(Citation(filename=filename, excerpt=excerpt, s3_uri=uri, metadata=metadata))
-    return citations

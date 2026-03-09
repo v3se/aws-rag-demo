@@ -76,6 +76,14 @@ export class ApiStack extends Stack {
       })
     );
 
+    // converse_stream requires separate IAM actions from InvokeModel*
+    queryHandlerLambda.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['bedrock:Converse', 'bedrock:ConverseStream'],
+        resources: ['*'],
+      })
+    );
+
     // Grant API Gateway permission to invoke with response streaming
     queryHandlerLambda.addPermission('ApiGatewayStreamInvoke', {
       principal: new iam.ServicePrincipal('apigateway.amazonaws.com'),
