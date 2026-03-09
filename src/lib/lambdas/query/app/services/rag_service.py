@@ -2,6 +2,7 @@ import json
 import os
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 import boto3
 from app.models.openai_models import (
@@ -39,11 +40,11 @@ Rules:
 
 def _needs_retrieval(query: str) -> bool:
     """Determine whether the query needs retrieval based on simple heuristics."""
-    classification_prompt = """
-    You are a helpful assistant that classifies whether a user's question requires retrieval of
-    information from uploaded documents. Classify this query as RETRIEVAL or CONVERSATIONAL.
-    Output ONE word only, either RETRIEVAL or CONVERSATIONAL.
-    """
+    classification_prompt = """Classify the user message as RETRIEVAL or CONVERSATIONAL.
+Classify as CONVERSATIONAL only if the message is a greeting, small talk,
+or acknowledgment (e.g. "hi", "thanks", "ok", "goodbye").
+Everything else is RETRIEVAL.
+Output ONE word only."""
     try:
         response = bedrock_runtime.converse(
             modelId=MODEL_ARN,
@@ -122,13 +123,18 @@ def stream_chat_completion(event: ChatCompletionRequest):
     """Retrieve from KB, then stream LLM response via converse_stream."""
     logger.info("Streaming chat completion request")
 
-    # 1. Retrieve relevant chunks from the knowledge base
+    # 1. Classify intent and retrieve in parallel to avoid sequential latency
     query = event.messages[-1].content
-    if _needs_retrieval(query):
-        results = _retrieve(query)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        classify_future = pool.submit(_needs_retrieval, query)
+        retrieve_future = pool.submit(_retrieve, query)
+
+        needs_retrieval = classify_future.result()
+        results = retrieve_future.result() if needs_retrieval else []
+
+    if results:
         logger.info(f"Retrieved {len(results)} chunks from KB")
     else:
-        results = []
         logger.info("Skipping retrieval based on query classification")
 
     # 2. Build citations from retrieved chunks (deduplicated)
@@ -170,11 +176,16 @@ def create_chat_completion(event: ChatCompletionRequest) -> ChatCompletionRespon
 
     query = event.messages[-1].content
 
-    if _needs_retrieval(query):
-        results = _retrieve(query)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        classify_future = pool.submit(_needs_retrieval, query)
+        retrieve_future = pool.submit(_retrieve, query)
+
+        needs_retrieval = classify_future.result()
+        results = retrieve_future.result() if needs_retrieval else []
+
+    if results:
         logger.info(f"Retrieved {len(results)} chunks from KB")
     else:
-        results = []
         logger.info("Skipping retrieval based on query classification")
 
     citations_dicts = _build_citations(results)

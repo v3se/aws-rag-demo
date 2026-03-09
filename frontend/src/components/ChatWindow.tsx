@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import Markdown from 'react-markdown'
 import { streamChat, type ChatMessage, type Citation } from '../api/client'
 
 export interface Session {
@@ -83,11 +84,49 @@ function SourcesPanel({ citations }: { citations: Citation[] }) {
   )
 }
 
+function ElapsedTimer() {
+  const [elapsed, setElapsed] = useState(0)
+  const startRef = useRef(Date.now())
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setElapsed(((Date.now() - startRef.current) / 1000))
+    }, 100)
+    return () => clearInterval(interval)
+  }, [])
+
+  return (
+    <span className="text-xs text-gray-600 tabular-nums">{elapsed.toFixed(1)}s</span>
+  )
+}
+
+function StreamingIndicator() {
+  return (
+    <div className="flex items-center gap-2 mt-2">
+      <div className="flex gap-1">
+        <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-[bounce_1s_ease-in-out_infinite_0ms]" />
+        <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-[bounce_1s_ease-in-out_infinite_200ms]" />
+        <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-[bounce_1s_ease-in-out_infinite_400ms]" />
+      </div>
+      <ElapsedTimer />
+    </div>
+  )
+}
+
 export function ChatWindow({ session, onSessionUpdate }: Props) {
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   const messages = session.messages
+
+  useEffect(() => {
+    inputRef.current?.focus()
+  }, [session.id])
+
+  function scrollToBottom() {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }
 
   async function send() {
     if (!input.trim() || streaming) return
@@ -104,6 +143,12 @@ export function ChatWindow({ session, onSessionUpdate }: Props) {
     setInput('')
     setStreaming(true)
 
+    // Scroll immediately after sending and refocus input
+    setTimeout(() => {
+      scrollToBottom()
+      inputRef.current?.focus()
+    }, 0)
+
     try {
       for await (const event of streamChat(history)) {
         if (event.type === 'text') {
@@ -119,10 +164,11 @@ export function ChatWindow({ session, onSessionUpdate }: Props) {
           current = { ...current, messages: msgs }
         }
         onSessionUpdate(current)
-        bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+        scrollToBottom()
       }
     } finally {
       setStreaming(false)
+      inputRef.current?.focus()
     }
   }
 
@@ -145,12 +191,13 @@ export function ChatWindow({ session, onSessionUpdate }: Props) {
               </p>
             ) : (
               <div className="w-full max-w-prose">
-                <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap">
-                  {msg.content}
-                  {streaming && i === messages.length - 1 && (
-                    <span className="inline-block w-1.5 h-3.5 ml-0.5 bg-gray-500 animate-pulse align-middle" />
-                  )}
-                </p>
+                {msg.content ? (
+                  <div className="text-sm text-gray-300 leading-relaxed prose prose-invert prose-sm max-w-none prose-headings:text-gray-200 prose-strong:text-gray-200 prose-code:text-orange-400 prose-code:bg-gray-800 prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-pre:bg-gray-900 prose-pre:border prose-pre:border-gray-800 prose-a:text-orange-400 prose-li:marker:text-gray-600">
+                    <Markdown>{msg.content}</Markdown>
+                  </div>
+                ) : streaming && i === messages.length - 1 ? (
+                  <StreamingIndicator />
+                ) : null}
                 {msg.citations && msg.citations.length > 0 && (
                   <SourcesPanel citations={msg.citations} />
                 )}
@@ -163,12 +210,14 @@ export function ChatWindow({ session, onSessionUpdate }: Props) {
 
       <div className="px-6 py-4 border-t border-gray-800 flex gap-3">
         <input
+          ref={inputRef}
           className="flex-1 bg-transparent border-b border-gray-700 focus:border-orange-600 px-0 py-1.5 text-sm outline-none placeholder-gray-700 transition-colors"
           placeholder="ask something..."
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && !e.shiftKey && send()}
           disabled={streaming}
+          autoFocus
         />
         <button
           onClick={send}
