@@ -37,6 +37,32 @@ Rules:
 5. Never open with "Based on the search results" or similar filler."""
 
 
+def _needs_retrieval(query: str) -> bool:
+    """Determine whether the query needs retrieval based on simple heuristics."""
+    classification_prompt = """
+    You are a helpful assistant that classifies whether a user's question requires retrieval of
+    information from uploaded documents. Classify this query as RETRIEVAL or CONVERSATIONAL.
+    Output ONE word only, either RETRIEVAL or CONVERSATIONAL.
+    """
+    try:
+        response = bedrock_runtime.converse(
+            modelId=MODEL_ARN,
+            system=[{"text": classification_prompt}],
+            messages=[{"role": "user", "content": [{"text": query}]}],
+            inferenceConfig={"maxTokens": 10},
+        )
+
+        output = response.get("output", {})
+        message = output.get("message", {})
+        content_blocks = message.get("content", [])
+        if content_blocks:
+            classification = content_blocks[0].get("text", "").strip().upper()
+            return classification == "RETRIEVAL"
+    except Exception as e:
+        logger.error(f"Retrieval classification failed, defaulting to RETRIEVAL: {e}")
+    return True
+
+
 def _retrieve(query: str) -> list:
     """Query the KB vector store and return retrieved chunks."""
     response = bedrock_agent.retrieve(
@@ -98,8 +124,12 @@ def stream_chat_completion(event: ChatCompletionRequest):
 
     # 1. Retrieve relevant chunks from the knowledge base
     query = event.messages[-1].content
-    results = _retrieve(query)
-    logger.info(f"Retrieved {len(results)} chunks from KB")
+    if _needs_retrieval(query):
+        results = _retrieve(query)
+        logger.info(f"Retrieved {len(results)} chunks from KB")
+    else:
+        results = []
+        logger.info("Skipping retrieval based on query classification")
 
     # 2. Build citations from retrieved chunks (deduplicated)
     citations = _build_citations(results)
@@ -139,7 +169,14 @@ def create_chat_completion(event: ChatCompletionRequest) -> ChatCompletionRespon
     logger.info(f"Received chat completion request: {event}")
 
     query = event.messages[-1].content
-    results = _retrieve(query)
+
+    if _needs_retrieval(query):
+        results = _retrieve(query)
+        logger.info(f"Retrieved {len(results)} chunks from KB")
+    else:
+        results = []
+        logger.info("Skipping retrieval based on query classification")
+
     citations_dicts = _build_citations(results)
     citations = [
         Citation(
