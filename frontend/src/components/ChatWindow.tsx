@@ -1,6 +1,83 @@
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
+import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism'
 import { streamChat, type ChatMessage, type Citation } from '../api/client'
+
+// Strip background colors from the theme's top-level code/pre rules to prevent
+// the grey per-line highlight. Token-level styles (keywords, strings, etc.) are
+// left intact so syntax colors still work if a theme uses token backgrounds.
+const BG_STRIP_KEYS = ['pre[class*="language-"]', 'code[class*="language-"]']
+const codeTheme = Object.fromEntries(
+  Object.entries(oneDark).map(([key, value]) => {
+    if (BG_STRIP_KEYS.includes(key) && typeof value === 'object' && value !== null) {
+      const { background: _, backgroundColor: __, ...rest } = value as Record<string, unknown>
+      return [key, rest]
+    }
+    return [key, value]
+  }),
+)
+
+function CodeBlock({ children }: { children?: ReactNode }) {
+  const [copied, setCopied] = useState(false)
+
+  // Extract text and language from the inner <code> element
+  let text = ''
+  let lang = ''
+  if (children && typeof children === 'object' && 'props' in (children as React.ReactElement)) {
+    const codeEl = children as React.ReactElement<{ className?: string; children?: ReactNode }>
+    text = String(codeEl.props.children ?? '').replace(/\n$/, '')
+    lang = (codeEl.props.className ?? '').replace('language-', '')
+  } else {
+    text = String(children ?? '').replace(/\n$/, '')
+  }
+
+  function copy() {
+    navigator.clipboard.writeText(text)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  return (
+    <div className="relative group my-3 rounded-lg overflow-hidden border border-gray-600">
+      <div className="flex items-center justify-between bg-gray-900 px-3 py-1.5">
+        <span className="text-[11px] text-gray-500">{lang || 'text'}</span>
+        <button
+          onClick={copy}
+          className="text-[11px] text-gray-500 hover:text-orange-400 transition-colors"
+        >
+          {copied ? 'copied!' : 'copy'}
+        </button>
+      </div>
+      {lang ? (
+        <SyntaxHighlighter
+          language={lang}
+          style={codeTheme}
+          customStyle={{ margin: 0, borderRadius: 0, fontSize: '0.875rem', lineHeight: '1.4', background: '#111111' }}
+          lineNumberStyle={{ minWidth: '2em', paddingRight: '1em', color: '#444' }}
+          showLineNumbers
+          wrapLines
+          lineProps={{ style: { backgroundColor: 'transparent' } }}
+        >
+          {text}
+        </SyntaxHighlighter>
+      ) : (
+        <pre className="bg-[#111111] overflow-x-auto text-sm leading-snug p-4">
+          <code className="text-gray-300">{text}</code>
+        </pre>
+      )}
+    </div>
+  )
+}
+
+const markdownComponents = {
+  // Override <pre> to render code blocks with copy button + syntax highlighting
+  pre: ({ children }: { children?: ReactNode }) => <CodeBlock>{children}</CodeBlock>,
+  // Override inline <code> only (not inside <pre>, which is handled above)
+  code: ({ children }: { children?: ReactNode }) => (
+    <code className="text-orange-400 bg-gray-800 px-1 py-0.5 rounded text-sm">{children}</code>
+  ),
+}
 
 export interface Session {
   id: string
@@ -192,8 +269,8 @@ export function ChatWindow({ session, onSessionUpdate }: Props) {
             ) : (
               <div className="w-full max-w-prose">
                 {msg.content ? (
-                  <div className="text-sm text-gray-300 leading-relaxed prose prose-invert prose-sm max-w-none prose-headings:text-gray-200 prose-strong:text-gray-200 prose-code:text-orange-400 prose-code:bg-gray-800 prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-pre:bg-gray-900 prose-pre:border prose-pre:border-gray-800 prose-a:text-orange-400 prose-li:marker:text-gray-600">
-                    <Markdown>{msg.content}</Markdown>
+                  <div className="text-sm text-gray-300 leading-relaxed prose prose-invert prose-sm max-w-none prose-headings:text-gray-200 prose-strong:text-gray-200 prose-a:text-orange-400 prose-li:marker:text-gray-600 prose-pre:m-0 prose-pre:p-0 prose-pre:bg-transparent prose-pre:border-0">
+                    <Markdown components={markdownComponents}>{msg.content}</Markdown>
                   </div>
                 ) : streaming && i === messages.length - 1 ? (
                   <StreamingIndicator />
