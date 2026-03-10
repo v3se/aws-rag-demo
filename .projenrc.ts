@@ -2,6 +2,7 @@ import { awscdk, javascript } from 'projen';
 
 const project = new awscdk.AwsCdkTypeScriptApp({
   release: true,
+  majorVersion: 1,
   cdkVersion: '2.233.0',
   defaultReleaseBranch: 'main',
   name: 'aws-rag-demo',
