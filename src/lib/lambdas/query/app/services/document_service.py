@@ -90,21 +90,18 @@ def delete_document(document_id: str) -> dict:
     Deleting all versions and markers ensures a clean removal.
     """
     try:
-        versions_resp = s3.list_object_versions(Bucket=BUCKET, Prefix=document_id)
-        objects_to_delete = [
-            {"Key": v["Key"], "VersionId": v["VersionId"]}
-            for v in versions_resp.get("Versions", [])
-            if v["Key"] == document_id
-        ] + [
-            {"Key": m["Key"], "VersionId": m["VersionId"]}
-            for m in versions_resp.get("DeleteMarkers", [])
-            if m["Key"] == document_id
-        ]
-        if objects_to_delete:
-            s3.delete_objects(Bucket=BUCKET, Delete={"Objects": objects_to_delete})
-        else:
-            # Fallback: bucket may not be versioned in a local/test environment
-            s3.delete_object(Bucket=BUCKET, Key=document_id)
+        pages = s3.get_paginator("list_object_versions").paginate(
+            Bucket=BUCKET, Prefix=document_id
+        )
+        for page in pages:
+            entries = page.get("Versions", []) + page.get("DeleteMarkers", [])
+            for entry in entries:
+                if "Key" not in entry or "VersionId" not in entry:
+                    continue
+                if entry["Key"] == document_id:
+                    s3.delete_object(
+                        Bucket=BUCKET, Key=document_id, VersionId=entry["VersionId"]
+                    )
     except Exception as e:
         logger.error(f"Error deleting document {document_id}: {str(e)}")
         raise
