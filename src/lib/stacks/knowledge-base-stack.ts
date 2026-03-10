@@ -83,34 +83,6 @@ export class KnowledgeBaseStack extends Stack {
 
     this.dataSourceId = dataSource.dataSourceId;
 
-    const kbSyncFunction = new lambda.Function(this, 'KbSyncFunction', {
-      runtime: lambda.Runtime.PYTHON_3_13,
-      code: lambda.Code.fromAsset('src/lib/lambdas/kb-sync'),
-      handler: 'handler.handler',
-      timeout: Duration.seconds(30),
-      environment: {
-        KNOWLEDGE_BASE_ID: this.knowledgeBase.knowledgeBaseId,
-        DATA_SOURCE_ID: dataSource.dataSourceId,
-      },
-    });
-
-    kbSyncFunction.addToRolePolicy(
-      new iam.PolicyStatement({
-        actions: ['bedrock:StartIngestionJob'],
-        resources: [this.knowledgeBase.knowledgeBaseArn],
-      })
-    );
-
-    this.docBucket.addEventNotification(
-      s3.EventType.OBJECT_CREATED,
-      new LambdaDestination(kbSyncFunction)
-    );
-
-    this.docBucket.addEventNotification(
-      s3.EventType.OBJECT_REMOVED,
-      new LambdaDestination(kbSyncFunction)
-    );
-
     new CfnOutput(this, 'KnowledgeBaseId', {
       value: this.knowledgeBase.knowledgeBaseId,
     });

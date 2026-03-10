@@ -37,3 +37,8 @@ def delete_document(document_id: str, request: Request) -> dict:
 @router.get("/v1/kb/status", response_model=KbStatusResponse)
 def get_kb_status() -> KbStatusResponse:
     return kb_service.get_kb_status()
+
+
+@router.post("/v1/kb/sync", response_model=KbStatusResponse)
+def start_kb_sync() -> KbStatusResponse:
+    return kb_service.start_kb_sync()

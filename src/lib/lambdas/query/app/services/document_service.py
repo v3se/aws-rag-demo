@@ -9,6 +9,7 @@ from app.models.document_models import (
     DocumentUploadRequest,
     DocumentUploadResponse,
 )
+from app.services import kb_service
 from botocore.config import Config
 
 logger = logging.getLogger()
@@ -102,6 +103,7 @@ def delete_document(document_id: str) -> dict:
                     s3.delete_object(
                         Bucket=BUCKET, Key=document_id, VersionId=entry["VersionId"]
                     )
+        kb_service.start_kb_sync()
     except Exception as e:
         logger.error(f"Error deleting document {document_id}: {str(e)}")
         raise
