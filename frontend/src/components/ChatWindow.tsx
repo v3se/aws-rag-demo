@@ -251,41 +251,43 @@ export function ChatWindow({ session, onSessionUpdate }: Props) {
 
   return (
     <>
-      <div className="flex-1 overflow-y-auto px-6 py-6 flex flex-col gap-6">
-        {messages.length === 0 && (
-          <p className="text-gray-600 text-sm mt-8">
-            Upload a document and ask a question.
-          </p>
-        )}
-        {messages.map((msg, i) => (
-          <div key={i} className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
-            <span className="text-xs text-gray-700 mb-1">
-              {msg.role === 'user' ? 'you' : 'assistant'}
-            </span>
-            {msg.role === 'user' ? (
-              <p className="text-sm text-gray-200 border-l-2 border-orange-600 pl-3 max-w-prose whitespace-pre-wrap">
-                {msg.content}
-              </p>
-            ) : (
-              <div className="w-full max-w-prose">
-                {msg.content ? (
-                  <div className="text-sm text-gray-300 leading-relaxed prose prose-invert prose-sm max-w-none prose-headings:text-gray-200 prose-strong:text-gray-200 prose-a:text-orange-400 prose-li:marker:text-gray-600 prose-pre:m-0 prose-pre:p-0 prose-pre:bg-transparent prose-pre:border-0">
-                    <Markdown components={markdownComponents}>{msg.content}</Markdown>
-                  </div>
-                ) : streaming && i === messages.length - 1 ? (
-                  <StreamingIndicator />
-                ) : null}
-                {msg.citations && msg.citations.length > 0 && (
-                  <SourcesPanel citations={msg.citations} />
-                )}
-              </div>
-            )}
-          </div>
-        ))}
-        <div ref={bottomRef} />
+      <div className="flex-1 overflow-y-auto px-6 py-6">
+        <div className="mx-auto max-w-3xl flex flex-col gap-6">
+          {messages.length === 0 && (
+            <p className="text-gray-600 text-sm mt-8">
+              Upload a document and ask a question.
+            </p>
+          )}
+          {messages.map((msg, i) => (
+            <div key={i} className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
+              <span className="text-xs text-gray-700 mb-1">
+                {msg.role === 'user' ? 'you' : 'assistant'}
+              </span>
+              {msg.role === 'user' ? (
+                <p className="text-sm text-gray-200 border-l-2 border-orange-600 pl-3 max-w-prose whitespace-pre-wrap">
+                  {msg.content}
+                </p>
+              ) : (
+                <div className="w-full max-w-prose">
+                  {msg.content ? (
+                    <div className="text-sm text-gray-300 leading-relaxed prose prose-invert prose-sm max-w-none prose-headings:text-gray-200 prose-strong:text-gray-200 prose-a:text-orange-400 prose-li:marker:text-gray-600 prose-pre:m-0 prose-pre:p-0 prose-pre:bg-transparent prose-pre:border-0">
+                      <Markdown components={markdownComponents}>{msg.content}</Markdown>
+                    </div>
+                  ) : streaming && i === messages.length - 1 ? (
+                    <StreamingIndicator />
+                  ) : null}
+                  {msg.citations && msg.citations.length > 0 && (
+                    <SourcesPanel citations={msg.citations} />
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+          <div ref={bottomRef} />
+        </div>
       </div>
 
-      <div className="px-6 py-4 border-t border-gray-800 flex gap-3">
+      <div className="px-6 py-4 border-t border-gray-800 flex gap-3 max-w-3xl mx-auto w-full">
         <input
           ref={inputRef}
           className="flex-1 bg-transparent border-b border-gray-700 focus:border-orange-600 px-0 py-1.5 text-sm outline-none placeholder-gray-700 transition-colors"

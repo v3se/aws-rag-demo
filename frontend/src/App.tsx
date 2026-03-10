@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChatWindow, type Session } from './components/ChatWindow'
 import { DocumentUpload } from './components/DocumentUpload'
 import { FileList } from './components/FileList'
@@ -43,6 +43,36 @@ export default function App() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
   const editRef = useRef<HTMLInputElement>(null)
+
+  const [sidebarWidth, setSidebarWidth] = useState(256)
+  const dragging = useRef(false)
+
+  const onMouseMove = useCallback((e: MouseEvent) => {
+    if (!dragging.current) return
+    const clamped = Math.min(Math.max(e.clientX, 160), 480)
+    setSidebarWidth(clamped)
+  }, [])
+
+  const onMouseUp = useCallback(() => {
+    dragging.current = false
+    document.body.style.cursor = ''
+    document.body.style.userSelect = ''
+  }, [])
+
+  useEffect(() => {
+    document.addEventListener('mousemove', onMouseMove)
+    document.addEventListener('mouseup', onMouseUp)
+    return () => {
+      document.removeEventListener('mousemove', onMouseMove)
+      document.removeEventListener('mouseup', onMouseUp)
+    }
+  }, [onMouseMove, onMouseUp])
+
+  function startDrag() {
+    dragging.current = true
+    document.body.style.cursor = 'col-resize'
+    document.body.style.userSelect = 'none'
+  }
 
   const activeSession = sessions.find(s => s.id === activeId) ?? sessions[0]
 
@@ -95,7 +125,7 @@ export default function App() {
       </header>
 
       <main className="flex flex-1 overflow-hidden">
-        <aside className="w-64 border-r border-gray-800 flex flex-col overflow-hidden">
+        <aside className="border-r border-gray-800 flex flex-col overflow-hidden shrink-0" style={{ width: sidebarWidth }}>
           {/* Sessions */}
           <div className="flex-1 overflow-y-auto">
             <div className="flex items-center justify-between px-4 pt-4 pb-2">
@@ -163,6 +193,11 @@ export default function App() {
             />
           </div>
         </aside>
+
+        <div
+          onMouseDown={startDrag}
+          className="w-1 cursor-col-resize hover:bg-orange-600 active:bg-orange-600 transition-colors shrink-0"
+        />
 
         <section className="flex-1 flex flex-col overflow-hidden">
           <ChatWindow
