@@ -11,7 +11,8 @@
     "availability-zones:account=649206900216:region=eu-north-1": [
       "eu-north-1a",
       "eu-north-1b"
-    ]
+    ],
+    "selfHosted": "true"
   },
   "output": "cdk.out",
   "build": "npx projen bundle",
