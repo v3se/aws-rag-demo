@@ -71,7 +71,11 @@ export class ApiStack extends Stack {
 
     queryHandlerLambda.addToRolePolicy(
       new iam.PolicyStatement({
-        actions: ['bedrock:ListIngestionJobs'],
+        actions: [
+          'bedrock:ListIngestionJobs',
+          'bedrock:GetIngestionJob',
+          'bedrock:StartIngestionJob',
+        ],
         resources: [props.knowledgeBase.knowledgeBaseArn],
       })
     );
