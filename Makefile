@@ -54,7 +54,7 @@ install-dev:
 	pipx install aws-sam-cli --python python3.13
 
 # Run query lambda locally via uvicorn — fast iteration, no Docker needed.
-# Requires env.json — copy env.json.example and fill in your values.
+# Requires .env — copy .env.example and fill in your values.
 local-api:
 	@cd src/lib/lambdas/query/app && uv sync --dev --quiet && cd - > /dev/null
 	@python3 scripts/run_local.py
@@ -66,10 +66,7 @@ local-api-docker:
 	docker run --rm -p 8080:8080 \
 		--entrypoint python \
 		-e PYTHONPATH=/var/task \
-		--env-file <(python3 -c "import json; d=json.load(open('env.json')); [print(f'{k}={v}') for k,v in list(d.values())[0].items()]") \
-		-e AWS_ACCESS_KEY_ID=$${AWS_ACCESS_KEY_ID} \
-		-e AWS_SECRET_ACCESS_KEY=$${AWS_SECRET_ACCESS_KEY} \
-		-e AWS_SESSION_TOKEN=$${AWS_SESSION_TOKEN} \
+		--env-file .env \
 		queryhandler-local \
 		-m uvicorn app.main:app --host 0.0.0.0 --port 8080
 
