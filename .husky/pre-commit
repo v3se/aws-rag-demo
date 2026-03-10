@@ -1,1 +1,3 @@
 npm run eslint
+src/lib/lambdas/query/app/.venv/bin/python scripts/export_openapi.py
+git add openapi.json

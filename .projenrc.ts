@@ -64,7 +64,7 @@ const project = new awscdk.AwsCdkTypeScriptApp({
 // Setup husky automatically after install
 project.package.setScript(
   'postinstall',
-  'npx husky init && echo "npm run eslint" > .husky/pre-commit'
+  'npx husky init && printf "npm run eslint\\nsrc/lib/lambdas/query/app/.venv/bin/python scripts/export_openapi.py\\ngit add openapi.json\\n" > .husky/pre-commit'
 );
 
 // VS Code extension recommendations

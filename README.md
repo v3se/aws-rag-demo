@@ -1,24 +1,46 @@
 # AWS RAG Demo
 
-A serverless RAG (Retrieval-Augmented Generation) application on AWS. Upload documents, ask questions, get AI-generated answers grounded in your content.
+A serverless RAG (Retrieval-Augmented Generation) application on AWS. Upload documents, ask questions, get AI-generated answers grounded in your content. The assistant will report sources it used for the generated answers.
 
 ## Architecture
 
+There are two options how to host the solution; AWS and and hybrid (self hosted frontend + API -> AWS S3 + Bedrock)
+
+### AWS
+
+Overview:
+
 ```
-Browser → API Gateway → Lambda (FastAPI + LWA) → Bedrock Knowledge Base → Claude Haiku
+Browser → API Gateway → Lambda (FastAPI + LWA) → Bedrock Knowledge Base → AWS Bedrock
                                     ↕
                                    S3 (documents)
 ```
 
-| Component | Service |
-|---|---|
-| API | Amazon API Gateway (REST) |
-| Compute | AWS Lambda (Docker, ARM64) |
-| AI / LLM | Amazon Bedrock — Claude Haiku 4.5 |
-| Embeddings | Amazon Bedrock — Titan Embed Text V2 |
-| Vector Store | Amazon S3 Vectors |
-| Document Storage | Amazon S3 |
-| IaC | AWS CDK (TypeScript) |
+| Component        | Service                              |
+| ---------------- | ------------------------------------ |
+| API              | Amazon API Gateway (REST)            |
+| Compute          | AWS Lambda (Docker, ARM64)           |
+| AI / LLM         | Amazon Bedrock — Claude Haiku 4.5    |
+| Embeddings       | Amazon Bedrock — Titan Embed Text V2 |
+| Vector Store     | Amazon S3 Vectors                    |
+| Document Storage | Amazon S3                            |
+| IaC              | AWS CDK (TypeScript)                 |
+
+Everything is hosted in AWS. The backend API runs as one single monolithic Lambda function that uses [Lambda Web Adapter (LWA)](https://github.com/awslabs/aws-lambda-web-adapter) for streaming support and closs-platform compatibility.
+
+NOTE: The frontend Cloudfront + S3 hosting option is in progress and will be implemented later.
+
+### Hybrid
+
+```
+Browser → Docker frontend (nginx) → nginx proxy -> Docker backend → Bedrock Knowledge Base → AWS Bedrock
+                                                        ↕
+                                                      S3 (documents)
+```
+
+In the hybrid hosting option, the frontend and backend are running as self hosted docker containers. Docker compose is used to deploy the self hosted services and CDK is used to deploy AWS resources such as S3 buckets and AWS Bedrock Knowledge base. This is suitable if you want to run this application in your own homelab for example.
+
+To run as self hosted mode, use the selfHosted CDK Context flag in cdk.json to avoid deploying Lambda backend.
 
 ## Local Development
 
@@ -27,7 +49,7 @@ Browser → API Gateway → Lambda (FastAPI + LWA) → Bedrock Knowledge Base �
 - Python 3.13
 - [uv](https://docs.astral.sh/uv/)
 - AWS credentials configured (`aws sso login`)
-- `env.json` — copy from `env.json.example` and fill in values from CDK outputs
+- `.env` — copy from `env.example` and fill in values from CDK outputs
 
 ### Run the API locally
 
@@ -45,14 +67,6 @@ make local-api-docker
 
 Builds the Docker image and runs uvicorn inside the container. Useful for testing dependency or container-level issues.
 
-### Test KB sync locally
-
-```bash
-make test-sync KEY=anonymous/uuid/myfile.pdf
-```
-
-Simulates an S3 upload event and triggers the knowledge base ingestion job directly.
-
 ## Deployment
 
 ```bash
@@ -61,22 +75,29 @@ npx cdk deploy --all          # deploy all stacks
 ```
 
 Stacks deployed:
-- `ApplicationDev/KnowledgeBaseStack` — S3, Bedrock KB, kb-sync Lambda
-- `ApplicationDev/ApiStack` — query Lambda, API Gateway
+
+- `ApplicationDev/KnowledgeBaseStack` — S3, Bedrock KB, S3 Vectors
+- `ApplicationDev/ApiStack` — query Lambda, API Gateway (skipped when `selfHosted=true`)
 
 CDK outputs the API URL, Knowledge Base ID, Data Source ID, and Document Bucket name after deploy.
 
 ## API
 
-The query Lambda exposes an OpenAI-compatible REST API.
+The query Lambda exposes an OpenAI-compatible REST API. The full OpenAPI spec is available at [`openapi.json`](openapi.json) (auto-generated on every commit via pre-commit hook).
 
-| Method | Path | Description |
-|---|---|---|
-| `GET` | `/health` | Health check |
-| `GET` | `/v1/models` | List available models |
-| `POST` | `/v1/documents` | Get a presigned S3 upload URL |
-| `GET` | `/v1/documents` | List uploaded documents |
-| `POST` | `/v1/chat/completions` | RAG chat completion |
+| Method   | Path                        | Description                          |
+| -------- | --------------------------- | ------------------------------------ |
+| `GET`    | `/health`                   | Health check                         |
+| `GET`    | `/v1/models`                | List available models                |
+| `GET`    | `/v1/models/{model_id}`     | Get model details                    |
+| `POST`   | `/v1/documents`             | Get a presigned S3 upload URL        |
+| `GET`    | `/v1/documents`             | List uploaded documents              |
+| `DELETE` | `/v1/documents/{document_id}` | Delete a document                  |
+| `POST`   | `/v1/chat/completions`      | RAG chat completion (streaming/sync) |
+| `GET`    | `/v1/kb/status`             | Get KB ingestion job status          |
+| `POST`   | `/v1/kb/sync`               | Trigger KB ingestion                 |
+
+When running locally, Swagger UI is available at `http://localhost:8080/docs`.
 
 ### Streaming
 
@@ -89,6 +110,7 @@ curl -N https://<api-url>/v1/chat/completions \
 ```
 
 Each chunk follows the OpenAI SSE format:
+
 ```
 data: {"choices": [{"delta": {"content": "The document"}, "index": 0}]}
 data: {"choices": [{"delta": {"content": " covers..."}, "index": 0}]}
