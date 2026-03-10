@@ -24,7 +24,7 @@
     "unbump": "npx projen unbump",
     "watch": "npx projen watch",
     "projen": "npx projen",
-    "postinstall": "npx husky init && echo \"npm run eslint\" > .husky/pre-commit",
+    "postinstall": "npx husky init && printf \"npm run eslint\\nsrc/lib/lambdas/query/app/.venv/bin/python scripts/export_openapi.py\\ngit add openapi.json\\n\" > .husky/pre-commit",
     "prepare": "husky"
   },
   "author": {
