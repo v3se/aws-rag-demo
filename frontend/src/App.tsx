@@ -139,16 +139,16 @@ export default function App() {
         {/* Backdrop overlay for mobile */}
         {sidebarOpen && (
           <div
-            className="md:hidden fixed inset-0 bg-black/50 z-20"
+            className="md:hidden absolute inset-0 bg-black/50 z-20"
             onClick={() => setSidebarOpen(false)}
           />
         )}
 
         <aside
           className={`border-r border-gray-800 flex flex-col overflow-hidden shrink-0 bg-gray-950 transition-transform duration-200 ease-in-out
-            fixed md:relative inset-y-0 left-0 z-30 md:z-auto md:translate-x-0
+            absolute md:relative inset-y-0 left-0 z-30 md:z-auto md:translate-x-0
             ${sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}
-          style={{ width: sidebarWidth, top: 'var(--header-h, 49px)' }}
+          style={{ width: sidebarWidth }}
         >
           {/* Sessions */}
           <div className="flex-1 overflow-y-auto">
