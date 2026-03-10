@@ -1,14 +1,13 @@
 # Makefile for CDK stack management
 # aws-rag-demo CDK application
 
-.PHONY: help destroy-env destroy-app destroy-all list-stacks list-cdk-stacks synth clean-cdk-assets local-api local-api-docker local-frontend test-sync install-dev sync-env compose-up compose-down compose-logs
-KEY ?= anonymous/test-uuid/test.pdf
+.PHONY: help destroy-env destroy-app destroy-all list-stacks list-cdk-stacks synth clean-cdk-assets local-api local-api-docker local-frontend sync-env compose-up compose-down compose-logs
 
 # Configuration
 REGION ?= eu-north-1
 ENV ?= dev
 
-# Fetch latest CloudFormation outputs and update env.json
+# Fetch latest CloudFormation outputs and update .env
 sync-env:
 	@python3 scripts/sync_env.py --env $(ENV) --region $(REGION)
 
@@ -22,12 +21,10 @@ help:
 	@echo "  make synth             - Synthesize CDK stacks locally"
 	@echo ""
 	@echo "Local Development:"
-	@echo "  make sync-env          - Fetch latest AWS stack outputs and update env.json"
-	@echo "  make install-dev       - Install Python dev dependencies (SAM CLI etc.)"
+	@echo "  make sync-env          - Fetch latest AWS stack outputs and update .env"
 	@echo "  make local-api         - Run query lambda locally via uvicorn (http://localhost:8080)"
-	@echo "  make local-api-docker  - Run query lambda locally via Docker + LWA (http://localhost:8080)"
+	@echo "  make local-api-docker  - Run query lambda locally via Docker (http://localhost:8080)"
 	@echo "  make local-frontend    - Run React frontend locally (http://localhost:5173)"
-	@echo "  make test-sync KEY=x   - Simulate S3 upload event for kb-sync lambda"
 	@echo ""
 	@echo "Docker Compose:"
 	@echo "  make compose-up        - Start backend + frontend via Docker Compose"
@@ -49,10 +46,6 @@ help:
 	@echo "  make destroy-env ENV=prod PROFILE=my-profile"
 	@echo "  make list-stacks PROFILE=my-profile"
 
-# Install Python development dependencies (SAM CLI etc.)
-install-dev:
-	pipx install aws-sam-cli --python python3.13
-
 # Run query lambda locally via uvicorn — fast iteration, no Docker needed.
 # Requires .env — copy .env.example and fill in your values.
 local-api:
@@ -73,17 +66,6 @@ local-api-docker:
 # Run React frontend locally — requires frontend/.env.local with VITE_API_URL
 local-frontend:
 	cd frontend && npm install && npm run dev
-
-# Test kb-sync lambda locally by simulating an S3 upload event
-# Usage: make test-sync KEY=anonymous/uuid/myfile.pdf
-test-sync:
-	@echo "Simulating S3 upload event for key: $(KEY)"
-	set -a && source .env.local && set +a && \
-	python3 -c "\
-import sys; sys.path.insert(0, 'src/lib/lambdas/kb-sync'); \
-from handler import handler; \
-result = handler({'Records': [{'s3': {'object': {'key': '$(KEY)', 'sequencer': '0A1B2C3D4E5F678901'}}}]}, {}); \
-print(result)"
 
 # Start services via Docker Compose (requires .env file)
 compose-up:

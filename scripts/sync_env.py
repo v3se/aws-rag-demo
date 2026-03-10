@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Fetch CloudFormation stack outputs and update env.json for local development."""
+"""Fetch CloudFormation stack outputs and update .env for local development."""
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
@@ -48,20 +47,46 @@ def main():
         "inference-profile/eu.anthropic.claude-haiku-4-5-20251001-v1:0"
     )
 
-    env_file = ROOT / "env.json"
-    env = json.loads(env_file.read_text())
-    key = next(iter(env))  # first (and only) top-level key
+    # Read existing .env to preserve AWS credentials
+    env_file = ROOT / ".env"
+    existing = {}
+    if env_file.exists():
+        for line in env_file.read_text().splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            key, _, value = line.partition("=")
+            if key:
+                existing[key.strip()] = value.strip()
 
-    env[key]["KNOWLEDGE_BASE_ID"] = kb_id
-    env[key]["DATA_SOURCE_ID"] = data_source_id
-    env[key]["DOCUMENT_BUCKET"] = doc_bucket
-    env[key]["MODEL_ARN"] = model_arn
+    # Update with fresh stack outputs
+    existing["KNOWLEDGE_BASE_ID"] = kb_id
+    existing["DATA_SOURCE_ID"] = data_source_id
+    existing["DOCUMENT_BUCKET"] = doc_bucket
+    existing["MODEL_ARN"] = model_arn
+    existing.setdefault("AWS_DEFAULT_REGION", args.region)
+    existing.setdefault("AWS_ACCESS_KEY_ID", "")
+    existing.setdefault("AWS_SECRET_ACCESS_KEY", "")
 
-    env_file.write_text(json.dumps(env, indent=2) + "\n")
+    lines = [
+        "# AWS credentials",
+        f"AWS_ACCESS_KEY_ID={existing['AWS_ACCESS_KEY_ID']}",
+        f"AWS_SECRET_ACCESS_KEY={existing['AWS_SECRET_ACCESS_KEY']}",
+        f"AWS_DEFAULT_REGION={existing['AWS_DEFAULT_REGION']}",
+        "",
+        "# Bedrock Knowledge Base",
+        f"KNOWLEDGE_BASE_ID={kb_id}",
+        f"DATA_SOURCE_ID={data_source_id}",
+        f"DOCUMENT_BUCKET={doc_bucket}",
+        f"MODEL_ARN={model_arn}",
+    ]
+    env_file.write_text("\n".join(lines) + "\n")
 
-    print("env.json updated:")
-    for k, v in env[key].items():
-        print(f"  {k} = {v}")
+    print(".env updated:")
+    print(f"  KNOWLEDGE_BASE_ID = {kb_id}")
+    print(f"  DATA_SOURCE_ID = {data_source_id}")
+    print(f"  DOCUMENT_BUCKET = {doc_bucket}")
+    print(f"  MODEL_ARN = {model_arn}")
 
 
 if __name__ == "__main__":
