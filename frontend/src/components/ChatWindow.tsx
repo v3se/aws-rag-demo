@@ -251,7 +251,7 @@ export function ChatWindow({ session, onSessionUpdate }: Props) {
 
   return (
     <>
-      <div className="flex-1 overflow-y-auto px-6 py-6">
+      <div className="flex-1 overflow-y-auto px-3 py-4 md:px-6 md:py-6">
         <div className="mx-auto max-w-3xl flex flex-col gap-6">
           {messages.length === 0 && (
             <p className="text-gray-600 text-sm mt-8">
@@ -287,7 +287,7 @@ export function ChatWindow({ session, onSessionUpdate }: Props) {
         </div>
       </div>
 
-      <div className="px-6 py-4 border-t border-gray-800 flex gap-3 max-w-3xl mx-auto w-full">
+      <div className="px-3 py-3 md:px-6 md:py-4 border-t border-gray-800 flex gap-3 max-w-3xl mx-auto w-full">
         <input
           ref={inputRef}
           className="flex-1 bg-transparent border-b border-gray-700 focus:border-orange-600 px-0 py-1.5 text-sm outline-none placeholder-gray-700 transition-colors"
