@@ -1,7 +1,7 @@
 # Makefile for CDK stack management
 # aws-rag-demo CDK application
 
-.PHONY: help destroy-env destroy-app destroy-all list-stacks list-cdk-stacks synth clean-cdk-assets local-api local-api-docker local-frontend test-sync install-dev sync-env
+.PHONY: help destroy-env destroy-app destroy-all list-stacks list-cdk-stacks synth clean-cdk-assets local-api local-api-docker local-frontend test-sync install-dev sync-env compose-up compose-down compose-logs
 KEY ?= anonymous/test-uuid/test.pdf
 
 # Configuration
@@ -28,6 +28,11 @@ help:
 	@echo "  make local-api-docker  - Run query lambda locally via Docker + LWA (http://localhost:8080)"
 	@echo "  make local-frontend    - Run React frontend locally (http://localhost:5173)"
 	@echo "  make test-sync KEY=x   - Simulate S3 upload event for kb-sync lambda"
+	@echo ""
+	@echo "Docker Compose:"
+	@echo "  make compose-up        - Start backend + frontend via Docker Compose"
+	@echo "  make compose-down      - Stop and remove containers"
+	@echo "  make compose-logs      - Tail container logs"
 	@echo ""
 	@echo "Destroy Commands:"
 	@echo "  make destroy-env ENV=dev   - Destroy stacks for a specific environment"
@@ -82,6 +87,18 @@ import sys; sys.path.insert(0, 'src/lib/lambdas/kb-sync'); \
 from handler import handler; \
 result = handler({'Records': [{'s3': {'object': {'key': '$(KEY)', 'sequencer': '0A1B2C3D4E5F678901'}}}]}, {}); \
 print(result)"
+
+# Start services via Docker Compose (requires .env file)
+compose-up:
+	docker compose up -d
+
+# Stop and remove containers
+compose-down:
+	docker compose down
+
+# Tail container logs
+compose-logs:
+	docker compose logs -f
 
 # Build AWS CLI args based on options
 AWS_ARGS :=

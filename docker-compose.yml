@@ -1,0 +1,21 @@
+services:
+  backend:
+    image: ghcr.io/v3se/aws-rag-demo-api:latest
+    entrypoint: ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    env_file: .env
+    environment:
+      - CORS_ALLOW_ORIGINS=*
+      - POWERTOOLS_SERVICE_NAME=rag-query
+
+  frontend:
+    image: ghcr.io/v3se/aws-rag-demo-frontend:latest
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    environment:
+      - BACKEND_URL=http://backend:8080
+    depends_on:
+      - backend

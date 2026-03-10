@@ -97,6 +97,7 @@ project.vscode?.settings.addSettings({
 project.gitignore.addPatterns(
   '.env.local',
   'env.json',
+  '.env',
   'frontend/.env.local',
   '**/__pycache__',
   '**/*.pyc'
