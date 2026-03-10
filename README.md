@@ -66,8 +66,60 @@ To run as self hosted mode, use the selfHosted CDK Context flag in cdk.json to a
 
 - Python 3.13
 - [uv](https://docs.astral.sh/uv/)
+- Node.js 22+
 - AWS credentials configured (`aws sso login`)
-- `.env` — copy from `env.example` and fill in values from CDK outputs
+- `.env` — copy from `.env.example` and fill in values from CDK outputs
+
+### IAM Permissions
+
+When deployed via CDK, these are granted automatically. For self-hosted/Docker Compose, attach this policy to the IAM user or role whose credentials are in `.env`:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "BedrockInvoke",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel",
+        "bedrock:InvokeModelWithResponseStream"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "BedrockKnowledgeBase",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:Retrieve",
+        "bedrock:ListIngestionJobs",
+        "bedrock:GetIngestionJob",
+        "bedrock:StartIngestionJob"
+      ],
+      "Resource": "arn:aws:bedrock:REGION:ACCOUNT_ID:knowledge-base/KB_ID"
+    },
+    {
+      "Sid": "S3DocumentBucket",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject",
+        "s3:DeleteObject",
+        "s3:ListBucket",
+        "s3:ListBucketVersions"
+      ],
+      "Resource": [
+        "arn:aws:s3:::BUCKET_NAME",
+        "arn:aws:s3:::BUCKET_NAME/*"
+      ]
+    }
+  ]
+}
+```
+
+Replace `REGION`, `ACCOUNT_ID`, `KB_ID`, and `BUCKET_NAME` with your values from CDK outputs.
+
+The `make sync-env` helper also requires `cloudformation:DescribeStacks` and `sts:GetCallerIdentity`.
 
 ### Run the API locally
 

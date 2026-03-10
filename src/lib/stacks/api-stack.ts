@@ -71,16 +71,12 @@ export class ApiStack extends Stack {
 
     queryHandlerLambda.addToRolePolicy(
       new iam.PolicyStatement({
-        actions: ['bedrock:ListIngestionJobs'],
+        actions: [
+          'bedrock:ListIngestionJobs',
+          'bedrock:GetIngestionJob',
+          'bedrock:StartIngestionJob',
+        ],
         resources: [props.knowledgeBase.knowledgeBaseArn],
-      })
-    );
-
-    // converse_stream requires separate IAM actions from InvokeModel*
-    queryHandlerLambda.addToRolePolicy(
-      new iam.PolicyStatement({
-        actions: ['bedrock:Converse', 'bedrock:ConverseStream'],
-        resources: ['*'],
       })
     );
 
