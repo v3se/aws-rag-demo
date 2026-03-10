@@ -2,6 +2,14 @@
 
 A serverless RAG (Retrieval-Augmented Generation) application on AWS. Upload documents, ask questions, get AI-generated answers grounded in your content. The assistant will report sources it used for the generated answers.
 
+Started this project for learning purposes. The learning goals were:
+
+- Understand AWS Bedrock APIs better
+- AWS Resources needed for a functional (cost-optimized) RAG pipeline
+- How to build Lambda backed API with streaming support
+- How to build IaC and Github workflows for automating the deployment of the solution
+- How to develop the solution locally
+
 ![App screenshot](image.png)
 
 ## Architecture
@@ -87,17 +95,17 @@ CDK outputs the API URL, Knowledge Base ID, Data Source ID, and Document Bucket 
 
 The query Lambda exposes an OpenAI-compatible REST API. The full OpenAPI spec is available at [`openapi.json`](openapi.json) (auto-generated on every commit via pre-commit hook).
 
-| Method   | Path                        | Description                          |
-| -------- | --------------------------- | ------------------------------------ |
-| `GET`    | `/health`                   | Health check                         |
-| `GET`    | `/v1/models`                | List available models                |
-| `GET`    | `/v1/models/{model_id}`     | Get model details                    |
-| `POST`   | `/v1/documents`             | Get a presigned S3 upload URL        |
-| `GET`    | `/v1/documents`             | List uploaded documents              |
-| `DELETE` | `/v1/documents/{document_id}` | Delete a document                  |
-| `POST`   | `/v1/chat/completions`      | RAG chat completion (streaming/sync) |
-| `GET`    | `/v1/kb/status`             | Get KB ingestion job status          |
-| `POST`   | `/v1/kb/sync`               | Trigger KB ingestion                 |
+| Method   | Path                          | Description                          |
+| -------- | ----------------------------- | ------------------------------------ |
+| `GET`    | `/health`                     | Health check                         |
+| `GET`    | `/v1/models`                  | List available models                |
+| `GET`    | `/v1/models/{model_id}`       | Get model details                    |
+| `POST`   | `/v1/documents`               | Get a presigned S3 upload URL        |
+| `GET`    | `/v1/documents`               | List uploaded documents              |
+| `DELETE` | `/v1/documents/{document_id}` | Delete a document                    |
+| `POST`   | `/v1/chat/completions`        | RAG chat completion (streaming/sync) |
+| `GET`    | `/v1/kb/status`               | Get KB ingestion job status          |
+| `POST`   | `/v1/kb/sync`                 | Trigger KB ingestion                 |
 
 When running locally, Swagger UI is available at `http://localhost:8080/docs`.
 
@@ -165,3 +173,12 @@ This is configured in CDK via `addPropertyOverride` on the `CfnMethod` since `La
 A [Bruno](https://www.usebruno.com/) API collection is included at `aws-rag-demo-bruno/`. It covers the full upload → ingest → chat flow, with automatic extraction of presigned POST fields between requests.
 
 Set the `base_url` environment variable to your API Gateway URL (or `http://localhost:8080` for local dev).
+
+## ToDo
+
+- Create tests (pytest, jest, cdk snapshots)
+- Authenticate the user (AWS Cognito + JWT Tokens)
+- Session level KBs (metadata filtering)
+- S3 CORS
+- Store chat sessions in DynamoDB (currently stored in browser LocalStorage)
+- Conversation history management (summarization)
