@@ -17,16 +17,28 @@ interface CustomStageProps extends StageProps {
 class ApplicationStage extends Stage {
   constructor(scope: Construct, id: string, props: CustomStageProps) {
     super(scope, id, props);
+
+    /*
+     * In self-hosted mode we only deploy the knowledge base stack,
+     * since the API stack requires API Gateway which isn't supported in localstack.
+     * In non-self-hosted mode we deploy both stacks.
+     */
+
+    const selfHosted = this.node.tryGetContext('selfHosted') === 'true';
+
     const kbStack = new KnowledgeBaseStack(this, 'KnowledgeBaseStack', {
       environment: props.environment,
     });
-    new ApiStack(this, 'ApiStack', {
-      environment: props.environment,
-      knowledgeBase: kbStack.knowledgeBase,
-      model: kbStack.model,
-      document_bucket: kbStack.docBucket,
-      dataSourceId: kbStack.dataSourceId,
-    });
+
+    if (!selfHosted) {
+      new ApiStack(this, 'ApiStack', {
+        environment: props.environment,
+        knowledgeBase: kbStack.knowledgeBase,
+        model: kbStack.model,
+        document_bucket: kbStack.docBucket,
+        dataSourceId: kbStack.dataSourceId,
+      });
+    }
   }
 }
 

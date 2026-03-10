@@ -23,6 +23,7 @@ const project = new awscdk.AwsCdkTypeScriptApp({
       'eu-north-1a',
       'eu-north-1b',
     ],
+    selfHosted: 'true',
   },
   deps: [
     'cdk-nag',
