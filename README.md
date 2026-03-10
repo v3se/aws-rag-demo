@@ -2,6 +2,8 @@
 
 A serverless RAG (Retrieval-Augmented Generation) application on AWS. Upload documents, ask questions, get AI-generated answers grounded in your content. The assistant will report sources it used for the generated answers.
 
+![App screenshot](image.png)
+
 ## Architecture
 
 There are two options how to host the solution; AWS and and hybrid (self hosted frontend + API -> AWS S3 + Bedrock)
