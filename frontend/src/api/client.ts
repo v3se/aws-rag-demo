@@ -41,6 +41,11 @@ export async function getKbStatus(): Promise<KbStatusResponse> {
   return res.json();
 }
 
+export async function startKbSync(): Promise<void> {
+  const res = await fetch(`${API_URL}/v1/kb/sync`, { method: 'POST' });
+  if (!res.ok) throw new Error(`Failed to start KB sync: ${res.statusText}`);
+}
+
 export interface DocumentMetadata {
   id: string;
   filename: string;
