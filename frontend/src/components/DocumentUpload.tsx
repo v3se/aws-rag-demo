@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { getUploadUrl, uploadFile } from '../api/client'
+import { getUploadUrl, uploadFile, startKbSync } from '../api/client'
 
 interface Props {
   onUploadComplete: () => void
@@ -16,6 +16,7 @@ export function DocumentUpload({ onUploadComplete }: Props) {
     try {
       const { upload_url, upload_fields } = await getUploadUrl(file.name, file.type)
       await uploadFile(file, upload_url, upload_fields)
+      startKbSync().catch(() => {})
       setStatus('idle')
       onUploadComplete()
     } catch (e) {
