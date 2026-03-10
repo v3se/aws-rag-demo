@@ -1,4 +1,5 @@
 import os
+import uuid
 from datetime import datetime
 from typing import Optional
 
@@ -58,3 +59,25 @@ def get_kb_status() -> KbStatusResponse:
         updated_at=job.get("updatedAt"),
         message=message,
     )
+
+
+def start_kb_sync() -> KbStatusResponse:
+    """Start a new ingestion job for the knowledge base."""
+    if not KNOWLEDGE_BASE_ID or not DATA_SOURCE_ID:
+        return KbStatusResponse(status="error", message="KB not configured")
+
+    try:
+        response = bedrock.start_ingestion_job(
+            knowledgeBaseId=KNOWLEDGE_BASE_ID,
+            dataSourceId=DATA_SOURCE_ID,
+            clientToken=str(uuid.uuid4()),
+            description="Manual sync triggered from query service",
+        )
+        logger.info(f"Started KB ingestion job: {response}")
+        return KbStatusResponse(status="started")
+    except bedrock.exceptions.ConflictException as e:
+        logger.warning(f"Ingestion job already in progress. ConflictException: {e}")
+        return KbStatusResponse(status="in_progress")
+    except Exception as e:
+        logger.error(f"Failed to start KB ingestion job: {e}")
+        return KbStatusResponse(status="error", message=str(e))
